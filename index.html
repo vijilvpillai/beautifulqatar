@@ -3,15 +3,25 @@
 <title>Qatar, hour by hour</title>
 <meta name="description" content="An interactive satellite travel map of Qatar.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8a1538">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Qatar, hour by hour">
+<meta property="og:description" content="An interactive satellite travel map of Qatar.">
+<!-- Link previews need a full address: change this if the site is hosted elsewhere. -->
+<meta property="og:image" content="https://vijilvpillai.net/beautifulqatar/img/p-corniche.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/site.css">
 </head><body>
+<noscript><p style="padding:16px;background:#fff;max-width:none">This map needs JavaScript. Please turn it on and reload the page.</p></noscript>
 <main>
 <section id="hero" aria-label="Interactive map of Qatar">
  <canvas id="gl"></canvas><div id="bar" role="progressbar" aria-label="Loading satellite view"><i></i></div><canvas id="wxc" aria-hidden="true"></canvas><div id="fog"></div><div id="tags"></div><div id="toast" role="status"></div>
  <div id="film" hidden><div id="cap" aria-live="polite"></div><button id="stop" class="lite">Stop</button></div>
- <div id="fly" hidden><div id="jetp" aria-hidden="true"><i id="jsh"></i><img id="ju" src="img/jet-up.webp" alt=""><img id="jd" src="img/jet.webp" alt=""><i id="jl"></i><i id="js"></i><i id="jr"></i></div><svg id="cab" aria-hidden="true"></svg><div id="mist"></div>
+ <div id="fly" hidden><svg id="cab" aria-hidden="true"></svg><div id="mist"></div>
   <div class="fh"><div id="post" aria-live="polite"></div><button class="sq" id="snd" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button><button class="sq" id="quit" aria-label="Leave the flight">×</button></div>
-  <div class="ff"><div id="phase"><span id="ph"></span><b id="belt">Fasten seat belts</b></div><div id="route" dir="ltr"><i></i><b></b></div><dl><div><dt>Altitude</dt><dd id="fa" dir="auto"></dd></div><div><dt>Speed</dt><dd id="fs" dir="auto"></dd></div><div><dt>To landing</dt><dd id="ft" dir="auto"></dd></div></dl><div id="vw" role="group"><button data-v="window">Window seat</button><button data-v="cockpit">Cockpit</button><button data-v="outside">Outside</button></div></div>
+  <div class="ff"><p id="ann" role="status" dir="auto" hidden></p><div id="phase"><span id="ph"></span><b id="belt">Fasten seat belts</b></div><div id="route" dir="ltr"><i></i><b></b></div><dl><div><dt>Altitude</dt><dd id="fa" dir="auto"></dd></div><div><dt>Speed</dt><dd id="fs" dir="auto"></dd></div><div><dt>To landing</dt><dd id="ft" dir="auto"></dd></div></dl><div id="vw" role="group"><button data-v="window">Window seat</button><button data-v="cockpit">Cockpit</button><button data-v="outside">Outside</button></div><small id="osm" dir="ltr">Buildings © OpenStreetMap contributors</small></div>
   <div id="land" hidden><img src="img/p-hia.jpg" alt=""><div><h2>Welcome to Qatar</h2><div class="row"><button id="doh">Explore Doha</button><button id="again" class="line">Fly again</button></div></div></div></div>
  <div id="top"><nav><a href="#places">Places</a><a href="#wall">Photos</a><a href="#pass">Passport</a><label id="lw" title="Language"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500c6 6 6 13 0 19M12 2.500c-6 6-6 13 0 19"/></svg><select id="lang" aria-label="Language"><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option><option value="hi" lang="hi">हिन्दी</option><option value="ml" lang="ml">മലയാളം</option><option value="fr" lang="fr">Français</option></select></label><a href="#trip"><span>My trip</span><b id="n">0</b></a></nav>
  <h1>Qatar, hour by hour</h1><p>Slide the sun across the day. Seven pearls are hidden in the sea: tap one if you spot it.</p></div>
@@ -54,6 +64,7 @@
 </main>
 <dialog id="big" aria-label="Photo"></dialog>
 <footer><div class="in"><p>Pins mark approximate positions, and the camels, cars, boats, planes, pearls and birds are illustrations drawn larger than life. Times and visit lengths are suggestions, so confirm opening hours before travelling.</p>
-<details><summary>Imagery and photo credits</summary><p dir="ltr">Map: Sentinel-2 cloudless, s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, non-commercial use. Cropped and relit. Night lights: NASA Earth Observatory Black Marble 2016.</p><p>Photos from Wikimedia Commons, resized and some cropped:</p><ul id="cred" dir="ltr"></ul></details></div></footer>
+<details><summary>Imagery and photo credits</summary><p dir="ltr">Map: Sentinel-2 cloudless, s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, non-commercial use. Cropped and relit. Night lights: NASA Earth Observatory Black Marble 2016.</p><p dir="ltr">3D buildings in the flight: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Outlines simplified; many heights are estimates.</p><p>Photos from Wikimedia Commons, resized and some cropped:</p><ul id="cred" dir="ltr"></ul></details></div></footer>
 <script src="js/three.min.js"></script>
+<script src="js/flight3d.js"></script>
 <script src="js/app.js"></script></body></html>

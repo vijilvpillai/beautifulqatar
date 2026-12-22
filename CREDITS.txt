@@ -6,6 +6,9 @@ Sentinel-2 cloudless, s2maps.eu, by EOX IT Services GmbH (contains modified Cope
 Licence: CC BY-NC-SA 4.0, NON-COMMERCIAL USE ONLY. Cropped and relit.
 Night lights: NASA Earth Observatory, Black Marble 2016.
 
+BUILDINGS IN THE FLIGHT
+Building outlines (js/map/city.js): (c) OpenStreetMap contributors, Open Database License (ODbL) 1.0, www.openstreetmap.org/copyright. Simplified. Where OpenStreetMap has no height, the height is an estimate. Some landmarks and all yachts are simplified models made for this site.
+
 CLIMATE
 Doha averages 1992-2021, Qatar Meteorological Department, via Wikipedia (article: Doha).
 
@@ -76,7 +79,7 @@ PHOTOS from Wikimedia Commons: file name | author | licence. Resized, some cropp
 - Qatar Airways A350-941 (A7-ALA) landing at Frankfurt Airport.jpg | Gerard van der Schaaf | CC BY 2.0 (aircraft cut out; a second copy has the landing gear removed)
 
 TRADEMARKS
-Qatar Airways names and logos appear only in photographs of real aircraft. This is not an official Qatar Airways site.
+The Qatar Airways logo appears only in photographs of real aircraft. The 3D aircraft in the flight is an illustration in similar colours, with its own tail design. This is not an official Qatar Airways site.
 
 SOFTWARE
 three.js r128, Copyright 2010-2021 three.js authors, MIT License:
