@@ -1,0 +1,12 @@
+QATAR, HOUR BY HOUR
+
+Open index.html in a browser. No internet, server or build step is needed.
+To host it, upload the whole folder and keep its structure.
+
+index.html      page structure
+css/site.css    styles
+js/app.js       places, translations, map, flight and games
+js/three.min.js 3D library
+js/map/         satellite images, stored as scripts so the map also works from a double-click
+img/  fonts/    photos and fonts
+CREDITS.txt     required credits, please keep

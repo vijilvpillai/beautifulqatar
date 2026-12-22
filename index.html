@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Qatar, hour by hour</title>
+<meta name="description" content="An interactive satellite travel map of Qatar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<main>
+<section id="hero" aria-label="Interactive map of Qatar">
+ <canvas id="gl"></canvas><div id="bar" role="progressbar" aria-label="Loading satellite view"><i></i></div><canvas id="wxc" aria-hidden="true"></canvas><div id="fog"></div><div id="tags"></div><div id="toast" role="status"></div>
+ <div id="film" hidden><div id="cap" aria-live="polite"></div><button id="stop" class="lite">Stop</button></div>
+ <div id="fly" hidden><div id="jetp" aria-hidden="true"><i id="jsh"></i><img id="ju" src="img/jet-up.webp" alt=""><img id="jd" src="img/jet.webp" alt=""><i id="jl"></i><i id="js"></i><i id="jr"></i></div><svg id="cab" aria-hidden="true"></svg><div id="mist"></div>
+  <div class="fh"><div id="post" aria-live="polite"></div><button class="sq" id="snd" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button><button class="sq" id="quit" aria-label="Leave the flight">×</button></div>
+  <div class="ff"><div id="phase"><span id="ph"></span><b id="belt">Fasten seat belts</b></div><div id="route" dir="ltr"><i></i><b></b></div><dl><div><dt>Altitude</dt><dd id="fa" dir="auto"></dd></div><div><dt>Speed</dt><dd id="fs" dir="auto"></dd></div><div><dt>To landing</dt><dd id="ft" dir="auto"></dd></div></dl><div id="vw" role="group"><button data-v="window">Window seat</button><button data-v="cockpit">Cockpit</button><button data-v="outside">Outside</button></div></div>
+  <div id="land" hidden><img src="img/p-hia.jpg" alt=""><div><h2>Welcome to Qatar</h2><div class="row"><button id="doh">Explore Doha</button><button id="again" class="line">Fly again</button></div></div></div></div>
+ <div id="top"><nav><a href="#places">Places</a><a href="#wall">Photos</a><a href="#pass">Passport</a><label id="lw" title="Language"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><path d="M2.500 12h19M12 2.500c6 6 6 13 0 19M12 2.500c-6 6-6 13 0 19"/></svg><select id="lang" aria-label="Language"><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option><option value="hi" lang="hi">हिन्दी</option><option value="ml" lang="ml">മലയാളം</option><option value="fr" lang="fr">Français</option></select></label><a href="#trip"><span>My trip</span><b id="n">0</b></a></nav>
+ <h1>Qatar, hour by hour</h1><p>Slide the sun across the day. Seven pearls are hidden in the sea: tap one if you spot it.</p></div>
+ <div id="side">
+  <article id="card" hidden aria-live="polite"></article>
+  <div class="row"><div id="seg" role="group" aria-label="Map area"><button data-w="qatar" aria-pressed="true">All Qatar</button><button data-w="doha" aria-pressed="false">Doha</button></div>
+  <select id="kind" aria-label="Show on the map"><option value="">All kinds</option><option value="mall">Malls</option><option value="museum">Museums and art</option><option value="heritage">Heritage</option><option value="nature">Nature and parks</option><option value="city">City life</option><option value="sport">Sport</option></select><button class="sq lite zoom" id="zi" aria-label="Zoom in">+</button><button class="sq lite zoom" id="zo" aria-label="Zoom out">−</button></div>
+  <div id="dock"><label for="hour"><span id="clock">5:00 pm</span><small id="now"></small></label><div id="wxl"><select id="mon" aria-label="Month"></select><span id="wx"></span></div><div class="sl" dir="ltr"><button id="play" class="sq" aria-label="Play the whole day as a film"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z" fill="currentColor"/></svg></button><input id="hour" dir="ltr" type="range" min="5" max="23" step="0.05" value="17"><button id="board" class="sq" aria-label="Fly into Doha"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 1.500c1.300 0 1.800 2 1.800 4v4l8.200 5v2.200l-8.200-2.500v4.600l2.600 2v1.700L12 21.300l-4.400 1.200v-1.700l2.600-2v-4.600L2 16.700v-2.200l8.200-5v-4c0-2 .5-4 1.800-4z" fill="currentColor"/></svg></button></div></div>
+  <p id="src">Satellite: Sentinel-2 cloudless by EOX</p>
+ </div>
+ <svg class="saw" viewBox="0 0 180 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10L10 0L20 10L30 0L40 10L50 0L60 10L70 0L80 10L90 0L100 10L110 0L120 10L130 0L140 10L150 0L160 10L170 0L180 10Z" fill="#dcefe9"/></svg>
+</section>
+
+<section id="pass" class="band"><div class="in"><div class="hd"><div><h2>Your Qatar passport</h2><p style="margin-top:8px">Every place you visit on the map leaves its stamp here. Tap an empty one to fly there.</p></div><div id="cnt"></div></div><div id="stamps"></div></div></section>
+
+<section id="year" class="band"><div class="in"><div class="tx"><h2>Qatar through the year</h2><p style="margin-top:8px">Pick a month. The map above changes with it: sunrise and sunset, haze, dust, fog and rain.</p></div><div id="yc" dir="ltr"></div><div id="ym" aria-live="polite"></div><p class="src"><span>Doha averages for 1992–2021 from the Qatar Meteorological Department, via</span> Wikipedia. <span>Rain, dust and fog on the map are illustrations, not a forecast.</span></p></div></section>
+
+<section id="jet" class="band"><div class="in"><div class="tx"><h2>Fly in with a window seat</h2><p>Qatar Airways, the national airline, lands beside Doha Bay. Take a one-minute arrival over the real map: sit by the window, join the cockpit or watch from outside.</p><div class="row"><button class="go" data-board>Take off</button></div></div>
+<div><div class="im"><img src="img/f-jet.jpg" alt="A Qatar Airways Airbus A350 on a runway" loading="lazy"><img src="img/f-wing.jpg" alt="View over a Qatar Airways wing above clouds" loading="lazy"></div><small><span>An illustrated flight, not a real route or an official Qatar Airways page.</span><br><span id="jcr"></span></small></div></div></section>
+
+<section id="ride" class="band"><div class="in"><div class="top"><div><h2>Ride the dunes, dive for pearls</h2><p style="margin-top:8px">Before oil, pearls were Qatar’s living. Bring some up from the seabed, find the seven hidden on the map above, and thread them all here.</p></div><div><div id="neck"></div><span id="pc"></span></div></div>
+<div class="two"><figure><div class="gm"><canvas id="g1" tabindex="0" role="img" aria-label="A 4x4 driving over sand dunes. Hold the space bar to accelerate."></canvas><div class="hud"><span><b id="dm">0 m</b>driven</span><span><b id="dj">0 m</b>best jump</span></div></div><figcaption><div><h3>Dune bashing</h3><p>Hold on the climbs, let go at the top.</p></div><button class="hold" id="h1">Hold to drive</button></figcaption></figure>
+<figure><div class="gm" style="background:#0d6d86"><canvas id="g2" tabindex="0" role="img" aria-label="A dhow sailing with a pearl diver. Hold the space bar to dive."></canvas><div class="hud"><span><b id="sp">0</b>pearls this trip</span><span id="tip"></span></div><div id="breath"><i></i></div></div><figcaption><div><h3>Pearl diving by dhow</h3><p>Hold to send the diver down. Come up for air.</p></div><button class="hold" id="h2">Hold to dive</button></figcaption></figure></div></div></section>
+
+<section id="days" class="band"><div class="in"><h2>Four ready-made days</h2><div class="g" id="dayg"></div></div></section>
+
+<section id="wall" class="band"><div class="in"><h2>One day in <span id="wn"></span> photographs</h2><p style="margin-top:8px">Hung in order of the clock, from first light down to midnight. Tap one to look closer, then fly to where it was taken.</p></div><div id="wallg"></div></section>
+
+<div id="places"></div>
+
+<section id="trip" class="band"><div class="in"><h2>My trip</h2><p id="tsum" style="margin-top:8px"></p><ol id="tl"></ol><div class="row" id="tact"></div></div></section>
+<section id="tips" class="band"><div class="in"><h2>Before you set off</h2><dl>
+<div><dt>Come between November and February</dt><dd>These are the coolest months. In summer, keep outdoor stops to the first and last hour of light.</dd></div>
+<div><dt>Never drive the dunes alone</dt><dd>The Inland Sea is reached off-road by 4x4. Book a licensed driver; tours usually take about four hours.</dd></div>
+<div><dt>Carry water and fuel up</dt><dd>Zekreet, Al Jassasiya and Al Zubarah have few or no services. Download an offline map too.</dd></div>
+<div><dt>Dress for mosques and museums</dt><dd>Cover shoulders and knees. Arrange visits inside the Grand Mosque ahead of time.</dd></div>
+<div><dt>Watch for Friday hours</dt><dd>Many museums, shops and souq stalls open later on Fridays, and hours change in Ramadan. Check the day before.</dd></div>
+<div><dt>In an emergency, call 999</dt><dd>Police, ambulance and fire share one number.</dd></div>
+</dl></div></section>
+</main>
+<dialog id="big" aria-label="Photo"></dialog>
+<footer><div class="in"><p>Pins mark approximate positions, and the camels, cars, boats, planes, pearls and birds are illustrations drawn larger than life. Times and visit lengths are suggestions, so confirm opening hours before travelling.</p>
+<details><summary>Imagery and photo credits</summary><p dir="ltr">Map: Sentinel-2 cloudless, s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, non-commercial use. Cropped and relit. Night lights: NASA Earth Observatory Black Marble 2016.</p><p>Photos from Wikimedia Commons, resized and some cropped:</p><ul id="cred" dir="ltr"></ul></details></div></footer>
+<script src="js/three.min.js"></script>
+<script src="js/app.js"></script></body></html>
