@@ -152,3 +152,4 @@ footer{background:var(--ink);color:#fff;padding:32px var(--pad) 44px;font-size:1
 @media(max-width:599px){.ff{padding:12px 14px 8px;bottom:12px}#phase{margin-bottom:8px}.ff dl{margin-bottom:8px}#osm{margin-top:5px}}
 #ann[hidden]{display:none}#ann{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);width:max-content;max-width:min(100%,680px);background:#170a12d9;border-inline-start:4px solid #ffc53d;border-radius:12px;padding:9px 16px;font-size:16px;line-height:1.4;text-align:center}
 .deck #ann{bottom:auto;top:0;transform:translate(-50%,calc(-1 * clamp(300px,50vh,520px)))}
+@media(max-width:599px){.deck #ann{transform:translate(-50%,-59vh)}}

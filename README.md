@@ -20,8 +20,12 @@ The link preview picture (`og:image` in `index.html`) needs a full web address. 
 | `css/site.css` | Styles |
 | `js/app.js` | Places, translations, map, flight and games |
 | `js/three.min.js` | 3D library (three.js r128) |
-| `js/flight3d.js` | 3D city, landmarks and aircraft for the flight |
+| `js/city3d.js` | 3D buildings, landmarks, airport, roads, traffic and palms, for the flight and the Doha map |
+| `js/sky3d.js` | Sky and clouds for the flight |
+| `js/flight3d.js` | The aircraft |
+| `js/cockpit.js` | Flight-deck screens |
 | `js/map/city.js` | Building outlines from OpenStreetMap (ODbL) |
+| `js/map/ground.js` | Roads, runways and airport outlines from OpenStreetMap (ODbL) |
 | `js/map/` | Satellite images, stored as scripts so the map also works from a double-click |
 | `img/`, `fonts/` | Photos, icons and fonts |
 | `img/qatar.jpg`, `img/doha.jpg` | Flat maps, used when the browser has no WebGL |

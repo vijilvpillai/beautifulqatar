@@ -210,17 +210,17 @@ void main(){vec3 d=texture2D(day,u).rgb;float L=dot(d,vec3(.3,.59,.11));
  vec2 g=vec2(n(q+vec2(t*.5,t*.2))-n(q+vec2(.35+t*.5,t*.2)),n(q*1.3-vec2(t*.3,0.))-n(q*1.3+vec2(-t*.3,.35)));
  vec3 N=normalize(vec3(g.x*.55,1.,g.y*.55));float sp=pow(max(dot(reflect(-sun,N),v),0.),38.);
  c+=sunC*sp*sea*.75;c=mix(c,haze*.55+vec3(.05,.12,.2)*(1.-dark),sea*.62*pow(1.-clamp(v.y+(g.x+g.y)*.06,0.,1.),3.));
- if(fly>.5){float lo=1.-smoothstep(1.2,6.,dist);float gz=1.-smoothstep(.02,.9,dist);
+ float cl2=max(fly,1.-smoothstep(.6,1.1,eye.y));if(cl2>0.){float lo=(1.-smoothstep(1.2,6.,dist))*cl2;
   if(sea>.01){vec2 m=w.xz/9.02e-5;float f1=max(fwidth(m.x),fwidth(m.y));vec2 sl=vec2(0.);float am=0.;for(int i=0;i<5;i++){float k=float(i),L=120./pow(2.3,k),a=k*2.4+.7;vec2 q2=mat2(cos(a),-sin(a),sin(a),cos(a))*m/L+vec2(t*(.02+.035*k),0.);float v2=1.-smoothstep(.25,.8,f1/L);sl+=(vec2(n(q2)-n(q2+vec2(.4,0.)),n(q2)-n(q2+vec2(0.,.4))))*v2*(.05+.022*k);am+=(1.-v2)*.05;}
    vec3 Nw=normalize(vec3(sl.x,1.,sl.y));float cv=max(dot(Nw,v),.02),fr=.02+.98*pow(1.-cv,5.);fr=min(fr,.72);vec3 rr=reflect(-v,Nw);float up=clamp(rr.y,0.,1.);vec3 sk=mix(haze,mix(vec3(.24,.45,.76),vec3(.02,.03,.08),dark),pow(up,.5));vec3 deep=mix(d*1.25+vec3(-.01,.045,.065),vec3(dot(d,vec3(.33)))*vec3(.5,1.25,1.45),.35)*(amb*1.05+sunC*max(sun.y,.2)*.95);
-   vec3 wt=mix(deep,sk,fr);float rg=60.-am*180.;rg=max(rg,14.);float gl=pow(max(dot(rr,sun),0.),rg)*(.35+rg*.02);wt+=sunC*gl*(1.-dark);float fo=n(m*.055+t*.04)*n(m*.21);wt+=(amb+sunC)*smoothstep(.78,.9,fo)*(1.-smoothstep(.3,1.6,f1))*.06;c=mix(c,wt,sea*.94);}
+   vec3 wt=mix(deep,sk,fr);float rg=60.-am*180.;rg=max(rg,14.);float gl=pow(max(dot(rr,sun),0.),rg)*(.35+rg*.02);wt+=sunC*gl*(1.-dark);float fo=n(m*.055+t*.04)*n(m*.21);wt+=(amb+sunC)*smoothstep(.78,.9,fo)*(1.-smoothstep(.3,1.6,f1))*.06;c=mix(c,wt,sea*mix(.98,.94,fly)*cl2);}
   vec2 g2=w.xz/9.02e-5;float f2=max(fwidth(g2.x),fwidth(g2.y));float tex=(n(g2/38.)-.5)*.16+(n(g2/11.)-.5)*.17*(1.-smoothstep(2.,9.,f2))+(n(g2/2.6)-.5)*.16*(1.-smoothstep(.5,2.4,f2));c*=1.+tex*(1.-sea)*lo;}
  vec2 nu=(w.xz-nb.xy)/nb.zw;vec3 nl=texture2D(night,vec2(nu.x,1.-nu.y)).rgb;float NL=smoothstep(.32,.95,dot(nl,vec3(.45,.4,.15)));
  float road=(1.-smoothstep(.2,.36,L))*(1.-smoothstep(.0,.03,d.g-d.r))*(1.-sea);
  float win=pow(n(w.xz*420.),5.)*2.6*(1.-smoothstep(.5,.62,L))*(1.-sea);
  vec3 glow=mix(vec3(1.,.62,.28),vec3(1.,.86,.62),NL)*.8*(1.-sea*.86)*(.45+L);
  vec3 city=vec3(1.,.66,.32)*road*.85+vec3(1.,.86,.64)*win+vec3(.16,.10,.06);
- c+=dark*NL*mix(glow,city,detail);
+ c+=dark*NL*mix(glow,city*mix(.22,1.,smoothstep(.25,1.5,dist)),detail);
  c*=1.+detail*(1.-sea)*((n(w.xz*900.)-.5)*.2+(n(w.xz*3600.)-.5)*.14)*smoothstep(1.6,.15,dist);
  if(fly>.5){float k=max(smoothstep(near,far,dist)*.96,1.-exp(-dist*dist/(far*far)*2.2));c=mix(c,haze+sunC*.22*pow(max(dot(-v,sun),0.),8.),min(k,.985));}else c=mix(c,haze,smoothstep(near,far,dist)*.96);
  vec2 e=min(u,1.-u);float a=feather>0.?smoothstep(0.,feather,min(e.x,e.y*1.0)):1.;gl_FragColor=vec4(c,a*fade);}`;
@@ -390,7 +390,7 @@ const script=n=>new Promise((ok,no)=>{const e=document.createElement('script');e
 function town(){if(!R)return;return cityAsk||(cityAsk=(async()=>{await Promise.all([window.CITY||script('city'),window.GROUND||script('ground')]);await new Promise(ok=>setTimeout(ok,30));city=CITY3D.build(U,X,Z,R);city.visible=false;sc.add(city);delete window.CITY;delete window.GROUND})().catch(e=>{cityAsk=null;console.warn('City model not shown:',e)}))}
 function board(){if(!R){toMap();return}stopTour();endFilm();endIntro();$('#land').hidden=true;hangar();['zubarah','north','khor','doha'].forEach(k=>layer(k));town();toMap();sel=null;card();flight=null;az=0;kind='';$('#kind').value='';
  fl={t:0,v:'outside',auto:true,seen:-1,bank:0,head:null,h0:7.5,el:0,done:false};jet.dome.visible=true;U.fly.value=1;$('#fly').hidden=false;$('#post').innerHTML='';$('#hero').classList.add('flying');size();$('#quit').focus({preventScroll:true})}
-function leave(to){if(!fl)return;fl=null;size();if(snd)hum();hush();$('#ann').hidden=true;jet.puffs.forEach(m=>m.visible=false);if(city)city.visible=false;jet.plane.shadow.visible=jet.dome.visible=jet.vol.mesh.visible=false;cloudMesh.visible=true;U.fly.value=0;$('#efis').hidden=true;$('#fly').hidden=true;$('#hero').classList.remove('flying');cam.clearViewOffset();cam.fov=35;cam.near=.05;cloudMesh.renderOrder=12;cam.up.set(0,1,0);cam.updateProjectionMatrix();U.cs0.value=.05;az=0;zoom=1;goWorld(to||'qatar');tags();aim();Object.assign(cur,goal,{r:goal.r*2.2});aim(true);if(to==='doha')stampFlight()}
+function leave(to){if(!fl)return;fl=null;size();if(snd)hum();hush();$('#ann').hidden=true;jet.puffs.forEach(m=>m.visible=false);if(city)city.visible=false;jet.plane.shadow.visible=jet.dome.visible=jet.vol.mesh.visible=false;cloudMesh.visible=true;U.fly.value=0;$('#efis').hidden=true;$('#fly').hidden=true;$('#hero').classList.remove('flying');cam.clearViewOffset();cam.fov=35;cam.near=.05;cloudMesh.renderOrder=12;cam.up.set(0,1,0);cam.updateProjectionMatrix();U.cs0.value=.05;az=0;zoom=1;setHour(hour);goWorld(to||'qatar');tags();aim();Object.assign(cur,goal,{r:goal.r*2.2});aim(true);if(to==='doha')stampFlight()}
 function stampFlight(){if(!got.hia){got.hia=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});keep('qatar-stamps',got);passport()}}
 function chime(){if(!snd)return;[[784,0],[622,.5]].forEach(([p,o])=>{const a=snd.createOscillator(),e=snd.createGain(),n=snd.currentTime+o;a.frequency.value=p;e.gain.setValueAtTime(0,n);e.gain.linearRampToValueAtTime(.15,n+.02);e.gain.exponentialRampToValueAtTime(.001,n+1.2);a.connect(e).connect(snd.destination);a.start(n);a.stop(n+1.3)})}
 /* cabin announcements: always shown as captions, spoken when the flight's sound is on */

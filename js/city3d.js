@@ -37,7 +37,7 @@ void main(){vec3 v=normalize(eye-w),n=normalize(N);if(dot(n,v)<0.)n=-n;float y=w
    float deep=balc?.45:1.;vec3 g=vec3(.055,.07,.085)*lit*deep+mirror(r,sky0)*(.16+.75*fz)*deep+sunC*spec*.5*deep;
    float up=smoothstep(wy.y-.22,wy.y,q.y)*(1.-far1);g*=1.-.45*up;                                   // shadow of the window head
    float curt=step(.62,h(id+rnd*57.))*(1.-far1);g=mix(g,vec3(.62,.58,.5)*lit*.55,curt*.55);
-   g+=dark*step(.52,h(id+7.+rnd*31.))*vec3(1.,.72,.40)*.85;
+   g+=dark*mix(step(.52,h(id+7.+rnd*31.)),.42,far1)*vec3(1.,.72,.40)*.85;
    c*=1.-.16*(1.-smoothstep(.02,.02+e.y*1.5,abs(q.y-.06)))*(1.-far1);c*=.95+.09*h(vec2(id.y,rnd*9.));c=mix(c,g,m);}
   else{vec2 z=w.xz/${M};c*=.9+.16*h(floor(z/6.)+rnd*17.)*(1.-smoothstep(.4,2.,dist));}
  }else if(st==${GLASS}.||st==${RIBBON}.||st==${FINS}.||st==${TERMINAL}.){
@@ -47,7 +47,7 @@ void main(){vec3 v=normalize(eye-w),n=normalize(N);if(dot(n,v)<0.)n=-n;float y=w
    vec2 j=(vec2(h(id+rnd*91.),h(id+rnd*37.+4.))-.5)*.022*(1.-max(f1,f2));vec3 r2=normalize(r+vec3(j.x,j.y,-j.x));
    float fr=.34+.62*fz;vec3 g=tint*lit*.75+mirror(r2,sky0)*fr*mix(vec3(1.),C*1.5,.55)+sunC*(pow(max(dot(r2,sun),0.),260.)*6.+pow(max(dot(r2,sun),0.),20.)*.3)*step(.001,nl);
    float blind=step(.78,h(id*vec2(.5,1.)+rnd*13.));g=mix(g,g*.7+vec3(.30,.29,.27)*lit*.4,blind*.5*(1.-max(f1,f2)));
-   g+=dark*step(.5,h(floor(id*vec2(.34,1.))+7.+rnd*31.))*vec3(1.,.80,.52)*.7*(st==${TERMINAL}.?1.3:1.);
+   g+=dark*mix(step(.5,h(floor(id*vec2(.34,1.))+7.+rnd*31.)),.42,smoothstep(.12,.5,max(e.x*.34,e.y)))*vec3(1.,.80,.52)*.7*(st==${TERMINAL}.?1.3:1.);
    float sp=mix(band(q.y,-.2,.20,min(e.y,.3)),.2,f2),mu=mix(bar(p.x,.045,min(e.x,.2)),.09,f1);
    c=mix(g,mix(tint*1.5,C,.35)*lit*.62+mirror(r,sky0)*.12,sp*(st==${TERMINAL}.?.3:.72));c=mix(c,C*lit*.55,mu*.6);
    if(st==${RIBBON}.){float s=mix(band(q.y,-.2,.36,min(e.y,.3)),.36,f2);c=mix(c,vec3(.80,.79,.75)*lit*.86,s);c*=1.-.35*(band(q.y,.34,.48,min(e.y,.2)))*(1.-f2);}

@@ -7,7 +7,7 @@ Licence: CC BY-NC-SA 4.0, NON-COMMERCIAL USE ONLY. Cropped and relit.
 Night lights: NASA Earth Observatory, Black Marble 2016.
 
 BUILDINGS IN THE FLIGHT
-Building outlines (js/map/city.js): (c) OpenStreetMap contributors, Open Database License (ODbL) 1.0, www.openstreetmap.org/copyright. Simplified. Where OpenStreetMap has no height, the height is an estimate. Some landmarks and all yachts are simplified models made for this site.
+Building outlines, roads, runways and airport outlines (js/map/city.js, js/map/ground.js): (c) OpenStreetMap contributors, Open Database License (ODbL) 1.0, www.openstreetmap.org/copyright. Simplified. Where OpenStreetMap has no height, the height is an estimate. Landmarks, aircraft, boats, palms and traffic are simplified models made for this site.
 
 CLIMATE
 Doha averages 1992-2021, Qatar Meteorological Department, via Wikipedia (article: Doha).
