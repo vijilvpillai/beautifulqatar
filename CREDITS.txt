@@ -87,3 +87,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 
 FONTS (SIL Open Font License 1.1; full text in the fonts folder)
 Reem Kufi, Readex Pro, Baloo 2, Manjari
+
+3D MODELS OF THE PLACES (js/sites, blender)
+Original simplified models made for this site with Blender. They are illustrations, not surveys, and contain no Google 3D data.
+Published dimensions and their sources, and what was estimated, are listed in blender/SOURCES.md.

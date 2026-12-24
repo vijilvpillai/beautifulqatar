@@ -42,6 +42,10 @@
 <section id="jet" class="band"><div class="in"><div class="tx"><h2>Fly in with a window seat</h2><p>Qatar Airways, the national airline, lands beside Doha Bay. Take a short arrival over the real map: sit by the window, join the cockpit or watch from outside.</p><div class="row"><button class="go" data-board>Take off</button></div></div>
 <div><div class="im"><img src="img/f-jet.jpg" alt="A Qatar Airways Airbus A350 on a runway" loading="lazy"><img src="img/f-wing.jpg" alt="View over a Qatar Airways wing above clouds" loading="lazy"></div><small><span>An illustrated flight, not a real route or an official Qatar Airways page.</span><br><span id="jcr"></span></small></div></div></section>
 
+<section id="solid" class="band" hidden><div class="in"><div class="two3"><div class="tx"><h2>Every place in 3D</h2><p>Pick a place, turn it with a finger or the mouse, and move the sun from dawn to night. People, boats and palms keep moving.</p><h3>The Torch, Doha</h3><p>At 300 metres, the tower of Aspire Zone turns slowly by itself. Drag it to take over.</p><div class="row"><button class="lite" data-three="torch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.500l8.500 4.750v9.500L12 21.500l-8.500-4.750v-9.500zM3.500 7.250L12 12l8.500-4.750M12 12v9.500"/></svg><span>Open full screen</span></button></div></div>
+<div id="tor" class="v3"><img src="img/p-aspire.jpg" alt="" loading="lazy"><button id="torgo" class="lite" hidden>Start the 3D view</button></div></div>
+<div id="g3" class="g3" role="group" aria-label="Places in 3D"></div><p class="src">Models are simplified illustrations. Some sizes are estimates.</p></div></section>
+
 <section id="ride" class="band"><div class="in"><div class="top"><div><h2>Ride the dunes, dive for pearls</h2><p style="margin-top:8px">Before oil, pearls were Qatar’s living. Bring some up from the seabed, find the seven hidden on the map above, and thread them all here.</p></div><div><div id="neck"></div><span id="pc"></span></div></div>
 <div class="two"><figure><div class="gm"><canvas id="g1" tabindex="0" role="img" aria-label="A 4x4 driving over sand dunes. Hold the space bar to accelerate."></canvas><div class="hud"><span><b id="dm">0 m</b>driven</span><span><b id="dj">0 m</b>best jump</span></div></div><figcaption><div><h3>Dune bashing</h3><p>Hold on the climbs, let go at the top.</p></div><button class="hold" id="h1">Hold to drive</button></figcaption></figure>
 <figure><div class="gm" style="background:#0d6d86"><canvas id="g2" tabindex="0" role="img" aria-label="A dhow sailing with a pearl diver. Hold the space bar to dive."></canvas><div class="hud"><span><b id="sp">0</b>pearls this trip</span><span id="tip"></span></div><div id="breath"><i></i></div></div><figcaption><div><h3>Pearl diving by dhow</h3><p>Hold to send the diver down. Come up for air.</p></div><button class="hold" id="h2">Hold to dive</button></figcaption></figure></div></div></section>
@@ -63,6 +67,9 @@
 </dl></div></section>
 </main>
 <dialog id="big" aria-label="Photo"></dialog>
+<dialog id="d3" aria-labelledby="d3n"><div id="d3v" class="v3"><img alt=""></div><div class="d3h"><div><h2 id="d3n"></h2><p id="d3s" role="status"></p></div><button class="sq lite" data-end3 aria-label="Close">×</button></div>
+<div class="d3f"><div class="row"><button class="sq lite" data-turn="-1" aria-label="Previous place">‹</button><button class="sq lite" data-turn="1" aria-label="Next place">›</button><button class="sq lite" data-near="0.8" aria-label="Zoom in">+</button><button class="sq lite" data-near="1.25" aria-label="Zoom out">−</button></div>
+<label id="d3t"><output id="d3c"></output><input id="d3h" class="day" dir="ltr" type="range" min="5" max="23" step="0.05" aria-label="Time of day in the 3D view"></label></div></dialog>
 <footer><div class="in"><p>Pins mark approximate positions, and the camels, cars, boats, planes, pearls and birds are illustrations drawn larger than life. Times and visit lengths are suggestions, so confirm opening hours before travelling.</p>
 <details><summary>Imagery and photo credits</summary><p dir="ltr">Map: Sentinel-2 cloudless, s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024), CC BY-NC-SA 4.0, non-commercial use. Cropped and relit. Night lights: NASA Earth Observatory Black Marble 2016.</p><p dir="ltr">3D buildings, roads and airport: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Outlines simplified; many heights are estimates.</p><p>Photos from Wikimedia Commons, resized and some cropped:</p><ul id="cred" dir="ltr"></ul></details></div></footer>
 <script src="js/three.min.js"></script>
@@ -70,4 +77,5 @@
 <script src="js/sky3d.js"></script>
 <script src="js/flight3d.js"></script>
 <script src="js/cockpit.js"></script>
+<script src="js/sites3d.js"></script>
 <script src="js/app.js"></script></body></html>
