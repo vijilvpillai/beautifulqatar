@@ -112,7 +112,8 @@ hang = lambda lo, k=.12: (lambda p: np.clip((np.hypot(p[:, 0], p[:, 1]) - .3) * 
 def legs(p): return np.where((p[:, 2] < 1.25) & ~((p[:, 0] > .80) & (p[:, 2] > .95)), np.where((p[:, 0] > 0) == (p[:, 1] > 0), .75, .25), 0) + 0.0
 LIST = dict(palm=(palm, hang(6)), tree=(tree, hang(2)), shrub=(shrub, None), mangrove=(mangrove, hang(1)), man=(person(W, W), None), woman=(person('#1a1a1d', '#1a1a1d', skin='#c69a78'), None), guest=(person('#ffffff', '#4a2f1e' if False else None, 'x'), None),
     dhow=(dhow, None), yacht=(yacht, None), abra=(abra, None), lamp=(lamp, None), umbrella=(umbrella, None), bench=(bench, None), gull=(gull, lambda p: np.clip(np.abs(p[:, 1])-.05, 0, 1)), flamingo=(flamingo, None), turtle=(turtle, None), tram=(tram, None), jet=(jet, None))
-LIST.update(suv=(movers.suv, None), car=(movers.car, None), camel=(movers.camel, legs), rider=(movers.rider, legs))
+lamps = lambda p: ((np.abs(p[:, 0]) > 2.24) & (np.abs(p[:, 1]) > .36) & (p[:, 2] > .5) & (p[:, 2] < 1.2)) + 0.0  # only these parts may shine at night, whatever the paint
+LIST.update(suv=(movers.suv, lamps), car=(movers.car, lamps), tram=(tram, lambda p: np.ones(len(p))), camel=(movers.camel, legs), rider=(movers.rider, legs))
 def build(out):
     for k, (f, w) in LIST.items(): P('p_'+k, f, w, ao=1.2 if k in ('man', 'woman', 'guest') else 3).finish(out)
     js = '// Props made by blender/props.py\n'

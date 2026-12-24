@@ -76,7 +76,7 @@ async function material(name,kind,meta){const [ro,me,ns,env]=MAT[name],t=await t
   s.fragmentShader='uniform float uN;uniform vec3 uG;\n'+s.fragmentShader.replace('#include <color_fragment>','vec3 tint=pow(vColor.rgb,vec3(2.2));diffuseColor.rgb*=tint'+(/sand|paving|rock/.test(name)?'*.80':'')+';')
    .replace('#include <map_fragment>',t?(LIT[name]?'diffuseColor.rgb*=texture2D(map,vUv).r*'+(name==='tri'?'2.7':'2.')+';':'diffuseColor.rgb*=texture2D(map,vUv).r*2.*(.72+.56*texture2D(map,vUv*.117+.37).r);'):'')
    .replace('#include <emissivemap_fragment>',LIT[name]?'float lt=texture2D(emissiveMap,vUv).r;totalEmissiveRadiance=lt*uN*vec3(1.,.72,.40)*'+(name==='tri'?'.7':'.72')+'*(.12+1.1*smoothstep(.10,.34,texture2D(emissiveMap,vUv*.063+.31).r))+diffuseColor.rgb*uG*vColor.a*uN*'+(name==='tri'?'1.4':'.5')+';':
-    name==='bulb'?'totalEmissiveRadiance=tint*(.12+uN*2.4);':name==='screen'?'totalEmissiveRadiance=tint*1.1;':name==='glass'?'totalEmissiveRadiance=vec3(1.,.66,.34)*uN*.34;':name==='prop'?(kind==='lamp'?'totalEmissiveRadiance=tint*step(.75,vColor.r)*uN*3.;':/car|suv|tram/.test(kind)?'totalEmissiveRadiance=tint*step(.8,vColor.r)*step(.05,vColor.r-vColor.b)*uN*2.5;':kind==='yacht'||kind==='dhow'?'totalEmissiveRadiance=diffuseColor.rgb*uG*uN*.3;':'totalEmissiveRadiance=diffuseColor.rgb*uG*uN*.10;'):'totalEmissiveRadiance=diffuseColor.rgb*uG*vColor.a*uN*2.3;')
+    name==='bulb'?'totalEmissiveRadiance=tint*(.12+uN*2.4);':name==='screen'?'totalEmissiveRadiance=tint*1.1;':name==='glass'?'totalEmissiveRadiance=vec3(1.,.66,.34)*uN*.34;':name==='prop'?(kind==='lamp'?'totalEmissiveRadiance=tint*step(.75,vColor.r)*uN*3.;':/car|suv|tram/.test(kind)?'totalEmissiveRadiance=tint*step(.78,vColor.r)*step(.02,vColor.r-vColor.b)*vColor.a*uN*2.5;':kind==='yacht'||kind==='dhow'?'totalEmissiveRadiance=diffuseColor.rgb*uG*uN*.3;':'totalEmissiveRadiance=diffuseColor.rgb*uG*uN*.10;'):'totalEmissiveRadiance=diffuseColor.rgb*uG*vColor.a*uN*2.3;')
    .replace('#include <alphatest_fragment>','diffuseColor.a=1.;')};
  m.customProgramCacheKey=()=>name+'|'+(MOVE[kind]||'')+'|'+(/car|suv|tram/.test(kind)?'v':/yacht|dhow/.test(kind)?'b':kind==='lamp'?'l':'');return m}
 
@@ -178,6 +178,7 @@ return {tier:TIER,mount,load,shutdown,stop,go,
  get id(){return cur&&cur.id},get ready(){return !!cur},set hour(h){hour=h;wake()},get hour(){return hour},set onstate(f){onstate=f},label(t){if(canvas)canvas.setAttribute('aria-label',t)},
  pause(p){paused=p;if(p)stop();else go()},
  zoom(k){if(!cur)return;goal.d*=k;idle=0;lim();wake()},
+ turn(a){if(!cur)return;goal.az+=a;idle=0;lim();wake()},
  look(o){Object.assign(goal,o);Object.assign(view,goal);idle=0},
  stats(){return R&&cur?{id:cur.id,tier:TIER,calls:R.info.render.calls,tris:R.info.render.triangles,geometries:R.info.memory.geometries,textures:R.info.memory.textures,px:R.getPixelRatio(),slow,mirror:Q.mirror}:null},
  snap(w,h,type='image/jpeg',q=.85){step(.016);return canvas.toDataURL(type,q)},frame:step}
