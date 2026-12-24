@@ -51,35 +51,141 @@ def pearlm(s):
     s.scatter('tree', 12, -86, -20, -28, 4, 0, None, .8, 1.2); s.scatter('tree', 12, 28, -20, 86, 4, 0, None, .8, 1.2); [s.put('bench', cos(a)*15.5, sin(a)*15.5, 0, a+pi/2) for a in (.6, 2.5, 3.8, 5.6)]
     s.walk((-90, 12), (-16, 14), (16, 14), (90, 12), n=12, z=.05); s.walk(*[(cos(i/16*TAU)*14, sin(i/16*TAU)*14) for i in range(17)], n=7, z=.05); s.walk((-60, -42), (60, -42), n=7, z=.05)
     for b in (('dhow', -60, 60, .3, 24), ('dhow', 40, 110, 2.8, 40), ('dhow', 110, 50, .1, 0), ('dhow', -130, 90, .4, 0)): s.boat(*b)
-    westbay(s, -60, 1250, 1.0); s.box(-60, 1420, -7, 1500, 400, 6, 'stone', '#cfc0a0'); s.skyline(320, -330, 0, 700, 24, 14, 40, 'resid', cols=['#e2d5bd', '#d8c7a8', '#ece4d4'])
+    westbay(s, -60, 1250, 1.0, lite=True); s.box(-60, 1420, -7, 1500, 400, 6, 'stone', '#cfc0a0'); s.skyline(320, -330, 0, 700, 24, 14, 40, 'resid', cols=['#e2d5bd', '#d8c7a8', '#ece4d4'])
 
 @site
 def hia(s):
-    """Steel-clad wave roof over a glass hall; the terminal mosque's dome covers about 2,000 sq m with a 36 m minaret (pub). Hall section estimated at 420 x 150 m, 40 m high."""
-    s.tess = 24; s.ao = 28; s.flood = 40; s.meta.update(cam=dict(t=[0, -10, 14], d=300, az=.5, el=.17, min=80, max=640, sh=230), ground='#c6b892', fog=.0004); rn = s.rnd
-    nu, nv = 72, 14
-    Z = lambda u, v: 17+17*abs(sin(u*pi*2.5+pi/2))**.75*(1-.35*v*v)+5*(1-v*v)
-    def roof(cx, cy, L, D, k=1): 
-        V = [(cx-L/2+L*i/nu, cy+D/2*(j/nv*2-1), k*Z(i/nu, j/nv*2-1)) for i in range(nu+1) for j in range(nv+1)]; F = [(i*(nv+1)+j, (i+1)*(nv+1)+j, (i+1)*(nv+1)+j+1, i*(nv+1)+j+1) for i in range(nu) for j in range(nv)]; s.mesh(V, F, 'metal', '#eef1f2'); s.mesh([(x, y, z-1.6) for x, y, z in V], [f[::-1] for f in F], 'metal', '#c9ccca')
+    """Hamad International. Layout after HOK's site plan: a wave-roofed hall, two side wings and a long concourse ending in a Y. Control tower 85 m, mosque minaret 36 m (pub).
+    Roof curve and all lengths are judged from the plan and photographs."""
+    s.tess = 26; s.ao = 16; s.aomin = .5; s.flood = 34; s.meta.update(cam=dict(t=[6, 30, 10], d=335, az=.66, el=.23, min=70, max=900, sh=270), water=dict(z=-4, deep='#0d4a59', shal='#2c8f92', far=1), ground='#c9bda2', bounce=2.6, fog=.00034, birds=5); rn = s.rnd
+    ROOF, LIP, SOF, DK, CON = '#8b9198', '#d9dcdc', '#fff6e4', '#3a3b3f', '#cfc8ba'
+    # ---- the wave: canopy over the drop-off, dip, second arch, dip, tail
+    K = [(-82, 39.5), (-64, 37.6), (-44, 33), (-20, 24.6), (0, 17.6), (15, 14.8), (28, 16.4), (43, 23), (58, 27.2), (73, 24.6), (88, 17.4), (101, 13.4), (114, 13.8), (130, 17.6)]
+    def wave(y):
+        i = 1
+        while i < len(K)-2 and y > K[i+1][0]: i += 1
+        p = [K[max(0, i-1)], K[i], K[i+1], K[min(len(K)-1, i+2)]] if y >= K[1][0] else [K[0], K[0], K[1], K[2]]; t = max(0, min(1, (y-p[1][0])/(p[2][0]-p[1][0]))); a, b, c, d = (q[1] for q in p); return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)
+    ny = 46
+    for x0, x1, dy, dz in ((-120, -42, 7, -2.2), (-39, 39, 0, 0), (42, 120, 7, -2.2)):
+        Y = [-82+212*i/ny for i in range(ny+1)]; Z = lambda y: wave(y)+dz; top = [[(x0+(x1-x0)*j/5, y+dy, Z(y)) for j in range(6)] for y in Y]; low = [[(x, y, z-1.7-(.5 if abs(z) else 0)*0) for x, y, z in r] for r in top]
+        s.loft(top, 'paint', ROOF, close=False); s.loft(low[::-1], 'screen', '#b5ab97', close=False)
+        for k, sg in ((0, 1), (5, -1)): e = [[r[k], q[k]] for r, q in zip(top, low)]; s.loft(e if sg > 0 else e[::-1], 'metal', LIP, close=False)
+        for r, q, sg in ((top[0], low[0], 1), (top[-1], low[-1], -1)): e = [[a, b] for a, b in zip(r, q)]; s.loft(e[::-1] if sg > 0 else e, 'metal', LIP, close=False)
+        for j in range(1, 13): x = x0+(x1-x0)*j/13; s.mesh([(x+u, y+dy, Z(y)+.10) for y in Y for u in (-.14, .14)], [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(ny)], 'paint', '#737a83')
+        s.tube([(x0+.4, y+dy, Z(y)+.5) for y in Y[6:]], .8, 'metal', DK, 4); s.tube([(x1-.4, y+dy, Z(y)+.5) for y in Y[6:]], .8, 'metal', DK, 4)
+        for i in range(8, ny-2, 5):  # roof lights
+            for x in (x0+22, x0+39, x0+56): y = Y[i]; h = [(x-3, y+dy, Z(y)+.12), (x+3, y+dy+2, Z(y+2)+.12), (x+3, y+dy+3.4, Z(y+3.4)+.12), (x-3, y+dy+1.4, Z(y+1.4)+.12)]; s.mesh(h, [(0, 1, 2, 3)], 'glass', '#23303a')
+        # curved trusses under the canopy and through the hall
+        for x in (x0+7, (x0+x1)/2, x1-7):
+            A = [(x, y+dy, Z(y)-3.0) for y in Y[4:33:2]]; B = [(x, y+dy, Z(y)-5.6*(min(1, max(.25, (y+78)/26)))) for y in Y[4:33:2]]; s.tube(A, .42, 'metal', DK, 5); s.tube(B, .42, 'metal', DK, 5)
+            for i in range(len(A)-1): s.tube([A[i], B[i+1]], .22, 'metal', DK, 4); s.tube([B[i], A[i]], .22, 'metal', DK, 4)
+            for y in (-34, 16, 86): s.tube([(x-6, y+dy, 0), (x, y+dy, Z(y)-3)], .8, 'metal', '#6b6c70', 7, .55); s.tube([(x+6, y+dy, 0), (x, y+dy, Z(y)-3)], .8, 'metal', '#6b6c70', 7, .55)
+        # glass front, leaning out, with its grid
+        yb, yt = -42+dy, -47+dy; zt = Z(-47)-1.8; a, b = x0+3, x1-3; s.mesh([(a, yb, 8), (b, yb, 8), (b, yt, zt), (a, yt, zt)], [(0, 1, 2, 3)], 'glass', '#6b8a8f')
+        for i in range(19): x = a+(b-a)*i/18; s.tube([(x, yb-.1, 8), (x, yt-.1, zt)], .16 if i % 6 else .34, 'metal', DK, 4)
+        for j in range(1, 8): t = j/8; s.tube([(a, yb+(yt-yb)*t-.12, 8+(zt-8)*t), (b, yb+(yt-yb)*t-.12, 8+(zt-8)*t)], .13, 'metal', DK, 4)
+        s.box((a+b)/2, yb-2.4, 8, 16, 5, 4.2, 'glass', '#3f5a5c'); [s.light(a+9+i*12, yt-9, Z(-56)-4, 9, '#fff0d0') for i in range(6)]
+    # glazed ends that follow the wave
+    for sg in (-1, 1):
+        x = sg*116; G = [y for y in [-40+i*4 for i in range(37)]]; f = [[(x, y+7, .2), (x, y+7, wave(y)-4.0)] for y in G]; s.loft(f if sg < 0 else f[::-1], 'glass', '#6b8a8f', close=False)
+        for i, y in enumerate(G): s.tube([(x+sg*.15, y+7, 0), (x+sg*.15, y+7, wave(y)-4)], .15 if i % 4 else .34, 'metal', DK, 4)
+        for z in range(4, 34, 4):
+            run = []
+            for y in G+[999]:
+                if y < 999 and wave(y)-4 > z: run.append((x+sg*.15, y+7, z))
+                elif run: len(run) > 1 and s.tube([run[0], run[-1]], .13, 'metal', DK, 4); run = []
+        for y0, y1 in ((2, 30), (30, 2), (88, 112)): s.tube([(x+sg*1.2, y0+7, 0), (x+sg*1.2, y1+7, wave(y1)-2.5)], 1.0, 'metal', '#6b6c70', 7)
+    s.box(0, 46, 0, 226, 150, 8, 'concrete', CON); s.box(0, 20, 8, 224, 92, .3, 'paving', '#e4ddcd')
+    # ---- concourses: glass sides under a low vault, with fingers to the aircraft
+    def concourse(x, y, rot, L, w=38, h=15):
+        s.M = at(x, y, 0, rot); n = int(L/9); s.box(L/2, 0, 0, L, w-3, 5, 'concrete', '#b9b4a8')
+        v = [(cos(i/12*pi), sin(i/12*pi)) for i in range(13)]; r = [[(u, -c*(w/2+2.6), h-3+e*7.2) for c, e in v] for u in (0, L)]; s.loft(r[::-1], 'paint', ROOF, close=False); s.loft([[(a, b, c-.9) for a, b, c in q] for q in r], 'paint', SOF, close=False)
         for sg in (-1, 1):
-            e = [V[i*(nv+1)+(0 if sg < 0 else nv)] for i in range(nu+1)]; s.loft([[(x, y, z-1.6), (x, y, z)] for x, y, z in e], 'metal', '#f4f6f6', close=False); s.loft([[(x, y, z), (x, y, z-1.6)] for x, y, z in e], 'metal', '#f4f6f6', close=False)
-            g = [(x, y-sg*10, z-1.6) for x, y, z in e][1:-1]; a = [[(x, y, 0), (x, y, z)] for x, y, z in g]; s.loft(a, 'glass', '#6f93a4', close=False); s.loft([q[::-1] for q in a], 'glass', '#6f93a4', close=False)
-            for x, y, z in g[::2]: s.box(x, y+sg*.3, 0, .5, .8, z, 'metal', '#e6e8e8')
-    roof(0, 0, 420, 120); s.box(0, 0, 0, 408, 96, 11, 'glass', '#55727f'); roof(0, 96, 300, 60, .7); s.box(0, 90, 0, 290, 70, 8, 'concrete', '#e2dccd')
-    for sg in (-1, 1): s.M = at(sg*300, 26, 0, sg*.5); s.prism([(-110, -16), (110, -16), (110, 16), (-110, 16)], 0, 13, 'glass', '#6f93a4'); s.loft([[(x, y, 13+4*cos(y/17*pi/2)) for y in range(-18, 19, 4)][::-1] for x in (-112, 112)][::-1], 'metal', '#e9edee', close=False); s.M = Matrix()
-    # mosque: glass dome and slim minaret
-    s.lathe([(27, 0), (27, 4)], 40, 'concrete', '#efece2', 150, 190); s.dome(150, 190, 4, 26, 15, 'glass', '#7fb0bd', 36, m=8); [s.tube([(150+cos(a)*26.2*cos(t), 190+sin(a)*26.2*cos(t), 4+15.2*sin(t)) for t in [j/8*pi/2 for j in range(9)]], .3, 'metal', '#f2f4f4', 4) for a in [i/16*TAU for i in range(16)]]; s.lathe([(2, 0), (1.5, 26), (2.2, 27), (1.2, 28), (0, 36)], 14, 'concrete', '#f3f1ea', 188, 178)
-    # control tower, a crescent on its shaft
-    s.lathe([(9, 0), (6, 10), (5, 40), (5.4, 62), (10, 70), (12, 76)], 24, 'concrete', '#eeeae0', -190, 200); s.lathe([(11, 76), (12.6, 82), (10, 83), (0, 84.5)], 24, 'glass', '#4a6470', -190, 200); s.tube([(-190, 200, 84), (-190, 200, 96)], .4, 'metal', '#dddddd', 4)
-    # apron, taxiway, runway
-    s.box(0, -150, -.1, 1500, 190, .12, 'concrete', '#c9c4b6'); s.box(0, -300, -.1, 2600, 46, .14, 'asphalt', '#66676a'); s.box(0, -430, -.1, 3200, 60, .14, 'asphalt', '#4d4e52'); ground(s, 2800, '#cdbb92', 'sand', 20)
-    s.path([(-1200, -300), (1200, -300)], .8, 'paint', '#e0a81e', .1); [s.box(-1100+i*60, -430, .06, 30, .9, .03, 'paint', '#f4f4f0') for i in range(38)]
-    for i in range(7):
-        x = -168+i*56; s.path([(x, -84), (x, -210)], .5, 'paint', '#e0a81e', .06); s.put('jet', x, -112, .04, pi/2, .8); s.box(x-15, -72, 4, 4, 34, 3.6, 'glass', '#8aa7b2'); s.box(x-15, -88, 0, 1.4, 1.4, 4, 'metal', '#c9ccca'); s.light(x+24, -64, 16, 12, '#fff2d2'); s.put('suv', x+20, -86, 0, rn.random()*3)
-    s.drive((-1100, -300, .05), (1100, -300, .05), n=2, kind='jet', v=14); s.drive((-300, -182, .05), (300, -182, .05), n=5, kind='suv')
-    s.box(0, 160, -.1, 1100, 18, .16, 'asphalt', '#5a5b5f'); s.drive((-540, 160, .1), (540, 160, .1), n=9)
-    s.scatter('palm', 30, -160, 172, 110, 240, 0, None, 1.4, 1.9); s.scatter('tree', 16, -120, 176, 100, 250, 0, None, 1.2, 1.8); s.poly([(0+x, 214+y, .05) for x, y in superell(32, 150, 44, 4)], 'grass', '#7fa052')
-    s.skyline(-700, 1200, .3, 1300, 50, 60, 240, depth=260)
+            s.mesh([(0, sg*(w/2-1), 5), (L, sg*(w/2-1), 5), (L, sg*(w/2+.4), h-1.4), (0, sg*(w/2+.4), h-1.4)], [(0, 1, 2, 3)[::(1 if sg < 0 else -1)]], 'glass', '#5d7d86'); s.box(L/2, sg*(w/2+2.4), h-3.5, L, .5, 1.2, 'metal', LIP)
+            for i in range(n+1): s.tube([(L*i/n, sg*(w/2-.9), 5), (L*i/n, sg*(w/2+.5), h-1.4)], .2, 'metal', '#4a4c50', 4)
+            for z in (8, 11): s.box(L/2, sg*(w/2-.1), z, L, .3, .22, 'metal', '#4a4c50')
+        for u, sg in ((0, -1), (L, 1)): s.poly([(u, -c*(w/2+2), h-3+e*6.6) for c, e in v][::sg]+[(u, w/2*sg, 5), (u, -w/2*sg, 5)], 'glass', '#5d7d86')
+        for i in range(int(L/36)): s.tube([(18+i*36, -c*(w/2+2.7), h-2.9+e*7.3) for c, e in v], .28, 'metal', LIP, 4); s.box(18+i*36, 0, h+3.9, 14, 4, .8, 'glass', '#23303a')
+        s.M = Matrix()
+    concourse(0, 128, pi/2, 470); concourse(0, 590, pi/2-.72, 150, 34); concourse(0, 590, pi/2+.72, 150, 34); concourse(112, 134, 0, 330); concourse(-112, 134, pi, 330); s.lathe([(27, 0), (27, 14), (24, 19), (0, 22)], 32, 'paint', ROOF, 0, 592)
+    # ---- a stand: aircraft, finger, marks and the vehicles that crowd round it
+    def stand(x, y, rot, jet=True, gap=14):
+        s.M = at(x, y, 0, rot); s.path([(34, 0), (-78, 0)], .55, 'paint', '#d9a520', .07); s.path([(37, 4), (37, -4)], .5, 'paint', '#d9a520', .07)
+        for sg in (-1, 1): s.path([(40, sg*35.5), (-40, sg*35.5)], .3, 'paint', '#c43b2e', .07)
+        a, b = Vector((33+gap+1, 17, 0)), Vector((21.2, 4.6, 0)); m = (a+b)/2; an = math.atan2(b.y-a.y, b.x-a.x); L = (b-a).length; s.lathe([(2.6, 0), (2.6, 8.4), (0, 9)], 14, 'metal', '#b4b8ba', a.x, a.y); s.box(m.x, m.y, 4.7, L, 2.9, 3.0, 'metal', '#c9cdce', rot=an, top='#a9adb0'); s.box(m.x, m.y, 5.6, L*.86, 3.0, 1.1, 'glass', '#33424a', rot=an); s.box(b.x-.2, b.y-.4, 4.4, 3.4, 3.4, 3.5, 'metal', '#8d9296', rot=an); q = b.lerp(a, .26); s.box(q.x, q.y, 1.1, 1.0, 3.4, 3.7, 'metal', '#8d9296', rot=an); [s.box(q.x+u, q.y+v, 0, 1.1, .5, 1.1, 'paint', '#1c1c1e') for u, v in ((-.9, -1.4), (.9, 1.4))]
+        if jet:
+            s.put('jet', 0, 0, .06, 0)
+            # tug at the nose, belt loader and dollies aft, catering truck forward, cones at the tips
+            s.box(38.6, 0, .35, 5, 2.5, 1.0, 'paint', '#e8e4da'); s.box(37.6, 0, 1.35, 1.6, 2.2, .9, 'glass', '#2a3338'); s.box(34.6, 0, .5, 4.4, .2, .2, 'metal', '#d9a520')
+            s.box(-13, -7.6, .5, 7, 2, .7, 'paint', '#e3ddcf'); s.M = at(x, y, 0, rot) @ at(-13, -7.0, 1.0, .0) @ Matrix.Rotation(-.0, 4, 'X'); s.mesh([(-3.6, -1, .3), (3.6, -1, 2.4), (3.6, 1, 2.4), (-3.6, 1, .3)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'paint', '#3b3e44'); s.M = at(x, y, 0, rot)
+            for i in range(4): c = '#b9bfc4' if i % 2 else '#8a1538'; s.box(4-i*4.3, -12.5, .45, 3.6, 2.2, .25, 'paint', '#4a4d52'); s.box(4-i*4.3, -12.5, .7, 3.2, 2.0, 1.7, 'metal', c)
+            s.box(9.8, -12.4, .35, 3.4, 1.9, 1.5, 'paint', '#d9a520'); s.box(23, -8.4, .7, 7.4, 2.5, .6, 'paint', '#4a4d52'); s.box(22, -8.4, 1.4, 5.2, 2.5, 3.0, 'paint', '#f0eee8'); s.box(25.9, -8.4, .9, 1.9, 2.4, 1.9, 'paint', '#f0eee8'); s.box(26.7, -8.4, 1.8, .5, 2.2, .8, 'glass', '#2a3338')
+            for u, v in ((-9, 32), (-9, -32), (20, 10.6), (20, -13)): s.lathe([(.36, 0), (.36, .06), (.2, .08), (.05, .75)], 7, 'paint', '#e5642a', u, v)
+            s.put('guest', 30, 5, .05, 1, 1, '#d8e04a'); s.put('guest', -8, -10, .05, 2, 1, '#d8e04a')
+        s.M = Matrix()
+    for i in range(5): stand(19+14+33, 238+i*74, pi, i != 3); stand(-(19+14+33), 238+i*74, 0, i != 1)
+    for x in (196, 270, 344, 418): stand(x, 134+19+14+33, -pi/2, x != 344); stand(-x, 134+19+14+33, -pi/2, x != 270)
+    for x in (270, 344, 418): stand(x, 134-19-14-33, pi/2, x != 418); stand(-x, 134-19-14-33, pi/2)
+    # ---- ground: concrete apron, taxiways, two runways, then the sea on every side
+    s.prism([(-1500, -520), (1250, -520), (1350, -350), (1350, 2100), (-1500, 2100)], -9, -.12, 'stone', '#c8b998', tmat='sand', top='#c4b592'); s.box(0, 410, -.1, 960, 700, .14, 'concrete', '#a39e92')
+    for x in (-520, 520): s.box(x, 500, -.1, 44, 1700, .16, 'asphalt', '#6a6b6e'); s.path([(x, -340), (x, 1340)], .7, 'paint', '#d9a520', .09)
+    for y in (200, 780): s.box(0, y+0 if y > 700 else y, -.1, 0.01, .01, .01, 'paint', '#ffffff') if y < 700 else s.box(0, y, -.1, 1700, 44, .16, 'asphalt', '#6a6b6e'); y > 700 and s.path([(-840, y), (840, y)], .7, 'paint', '#d9a520', .09)
+    for sg in (-1, 1):
+        x = sg*850; s.box(x, 600, -.1, 60, 2500, .17, 'asphalt', '#4b4c50'); [s.box(x, -560+i*60, .08, .9, 30, .03, 'paint', '#efeee8') for i in range(39)]; [s.box(x+u, 600, .08, .9, 2460, .02, 'paint', '#efeee8') for u in (-27, 27)]
+        for u in range(-24, 25, 6): s.box(x+u, -590, .08, 1.8, 34, .03, 'paint', '#efeee8')
+        for y in (-300, 300, 900): s.box(sg*690, y, -.1, 330, 34, .15, 'asphalt', '#6a6b6e')
+        s.drive((x, -560, .1), (x, 1750, .1), n=1, kind='jet', v=42); s.box(sg*690, 60, -.05, 180, 300, .08, 'grass', '#9a9a62') if False else None
+    s.drive((520, 1300, .08), (520, -300, .08), n=2, kind='jet', v=11); s.drive((-120, 760, .08), (120, 760, .08), (500, 780, .08), n=1, kind='jet', v=7)
+    for x in (-430, -230, 230, 430): [s.tube([(x, y, 0), (x, y, 30)], .5, 'metal', '#c9cdd0', 7, .25) or s.box(x, y, 29.5, 5, 5, 1.2, 'metal', '#e6e4dc') or s.light(x, y, 29, 22, '#fff2d2') for y in (300, 480, 660)]
+    s.drive((-420, 262, .08), (-120, 262, .08), (-120, 600, .08), n=3, kind='suv', v=8); s.drive((130, 620, .08), (130, 262, .08), (430, 262, .08), n=3, kind='car', v=8)
+    # control tower
+    s.lathe([(10, 0), (7, 9), (4.6, 30), (4.4, 58), (7.4, 66), (10.6, 70)], 28, 'concrete', '#e6e1d4', 250, 330); s.lathe([(10.6, 70), (12.4, 76.5), (11.6, 77)], 28, 'glass', '#35505a', 250, 330); s.lathe([(12.9, 76.8), (13.1, 77.8), (6, 79.6), (3, 80), (3, 82), (0, 82.4)], 28, 'metal', LIP, 250, 330); s.tube([(250, 330, 82), (250, 330, 85)], .3, 'metal', LIP, 5); s.box(250, 330, 0, 40, 30, 7, 'concrete', CON); [s.box(250+cos(a)*4.6, 330+sin(a)*4.6, 10, .5, .5, 48, 'metal', '#8d9296', rot=a) for a in (0, 1.57, 3.14, 4.71)]
+    # ---- the arrivals side: drop-off viaduct, lower road, second canopy, gardens
+    V = [(-420, -250, .3), (-330, -170, 3.2), (-250, -98, 6.6), (-170, -72, 7.8), (-90, -66, 8), (90, -66, 8), (170, -72, 7.8), (250, -98, 6.6), (330, -170, 3.2), (420, -250, .3)]
+    P = []
+    for a, b, c, d in zip([V[0]]+V[:-2], V, V[1:], V[2:]+[V[-1]]):
+        for i in range(6): t = i/6; P.append(tuple(.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t**3) for k in range(3)))
+    P.append(V[-1]); nrm = []
+    for i in range(len(P)): d = Vector(P[min(i+1, len(P)-1)])-Vector(P[max(i-1, 0)]); d.z = 0; d.normalize(); nrm.append(Vector((-d.y, d.x, 0)))
+    off = lambda k, z: [tuple(Vector(p)+n*k+Vector((0, 0, z))) for p, n in zip(P, nrm)]
+    s.path(P, 25, 'asphalt', '#55565a', .02); s.loft([[a, b] for a, b in zip(off(12.6, -1.5), off(-12.6, -1.5))][::1], 'concrete', '#a9a498', close=False)
+    for sg in (-1, 1): e = [[a, b] for a, b in zip(off(sg*12.6, -1.6), off(sg*12.6, .9))]; s.loft(e if sg < 0 else e[::-1], 'concrete', LIP, close=False); e = [[a, b] for a, b in zip(off(sg*12.2, .9), off(sg*12.2, 0))]; s.loft(e if sg < 0 else e[::-1], 'concrete', LIP, close=False)
+    for k in (-4, 0, 4): [s.path([tuple(Vector(P[i])+nrm[i]*k), tuple(Vector(P[i]).lerp(Vector(P[i+1]), .5)+nrm[i]*k)], .22, 'paint', '#efeee8', .06) for i in range(len(P)-1)]
+    for i in range(6, len(P)-6, 3): q = Vector(P[i]); [s.tube([tuple(Vector((q.x, q.y, 0))+nrm[i]*u*4), tuple(Vector((q.x, q.y, q.z-1.4))+nrm[i]*u*8)], 1.0, 'concrete', '#c9c2b2', 8) for u in (-1, 1)]
+    s.drive(*[tuple(Vector(p)+n*-6) for p, n in zip(P, nrm)], n=6, z=.05, v=9); s.drive(*[tuple(Vector(p)+n*2) for p, n in zip(P, nrm)][::-1], n=5, z=.05, v=9); s.box(0, -50, 7.6, 236, 9, .5, 'paving', '#ddd5c4'); s.walk((-105, -50), (105, -50), n=22, z=8.1)
+    for i in range(6): s.drive((-88+i*34, -55, 8.05), (-87.5+i*34, -55, 8.05), n=1, v=0, kind='suv' if i % 2 else 'car')
+    s.box(0, -104, -.05, 900, 17, .12, 'asphalt', '#55565a'); s.drive((-440, -108, .1), (440, -108, .1), n=5); s.drive((440, -100, .1), (-440, -100, .1), n=5); [s.box(-440+i*22, -104, .08, 8, .25, .03, 'paint', '#efeee8') for i in range(41)]
+    # Falcon by Tom Claassen, on its round perch at the edge of the drop-off road, facing the hall
+    import movers
+    s.tube([(58, -82, 7.6), (66, -82, 7.6)], 1.7, 'metal', '#c9cdd0', 20, cap=True); [s.box(62+u, -82, 0, 1.4, 1.8, 6.4, 'concrete', '#c9c2b2') for u in (-2.6, 2.6)]
+    s.M = at(62, -82, 9.05, pi/2); movers.falcon(s); s.M = Matrix(); [s.light(62+u, -78, 9, 7, '#ffd58a') for u in (-3, 3)]
+    # station opposite: low white roof, and a slatted steel canopy on arched trusses
+    A = lambda t: (-212+88*t, 9+22*sin(t*1.62)**.9 if t > 0 else 9); s.box(0, -190, 0, 124, 30, 7, 'glass', '#5d7d86'); s.loft([[(x, -208+36*q, 7.2+2.8*sin(q*pi)+1.2*sin(x*.05)) for q in (k/8 for k in range(9))] for x in range(-66, 67, 6)][::-1], 'paint', '#ece6d8', close=False)
+    for x in (-54, -18, 18, 54):
+        U = [(x, *A(i/16)) for i in range(17)]; W = [(p[0], p[1], p[2]-2.6*min(1, i/3)) for i, p in enumerate(U)]; s.tube(U, .34, 'metal', '#5b6066', 5); s.tube(W, .34, 'metal', '#5b6066', 5); [s.tube([W[i], U[i+1]], .16, 'metal', '#5b6066', 4) for i in range(2, 16)]; [s.tube([(x, y, 0), (x, y, z)], .95, 'concrete', '#8d9296', 10) for y, z in (A(.52), A(.80))]; s.tube([(x, A(0)[0]-3, 2), (x, *A(.14))], 1.1, 'concrete', '#c9c6bd', 6)
+    for i in range(44):
+        y, z = A(.30+.70*i/43); s.mesh([(-64, y-.42, z+.5), (64, y-.42, z+.5), (64, y+.42, z+.95), (-64, y+.42, z+.95)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'metal', '#4b5056')
+    s.box(0, -82, -.07, 470, 26, .12, 'paving', '#b4ac9c'); s.box(0, -150, -.05, 760, 66, .12, 'paving', '#c2b9a6')
+    for sg in (-1, 1):
+        for i in range(7):
+            x = sg*(82+i*38); s.prism([(x+a, -150+b+6*sin(i)) for a, b in ell(16, 15, 11, .3*i)], 0, .55, 'concrete', '#c9c2b2', tmat='grass', top='#6f9048'); s.scatter('shrub', 7, x-11, -158, x+11, -142, .5, None, .9, 1.8); s.put('palm', x-7, -146, .5, None, 1.55); s.put('palm', x+8, -155, .5, None, 1.7); s.put('tree', x+1, -150, .5, None, 1.1)
+            s.box(x+19, -128, 0, .35, .35, 3.6, 'metal', '#8d9296'); s.box(x+19, -128, 3.0, .42, .42, 1.7, 'bulb', '#fff3da'); s.light(x+19, -128, 3.9, 4.5, '#fff0cf')
+        dry = lambda x, y: ((x-150)/112)**2+((y+330)/72)**2 > 1.25  # keep the planting out of the lagoon
+        s.poly([(sg*350+a, -330+b, .02) for a, b in ell(36, 150, 80, 0, 2.6)], 'grass', '#7a9a50'); s.scatter('palm', 20, sg*350-125, -392, sg*350+125, -272, 0, dry, 1.5, 2); s.scatter('tree', 26, sg*350-130, -395, sg*350+130, -268, 0, dry, 1.2, 2)
+        # shaded car parks and planted strips beside the hall, a service road behind them
+        s.box(sg*236, 4, -.06, 200, 84, .14, 'asphalt', '#5d5e61')
+        for r in range(4):
+            y = -28+r*21; [s.box(sg*236-90+i*7.5, y, .08, .2, 10, .02, 'paint', '#e6e4dc') for i in range(25)]; s.path([(sg*236-94, y+7.6), (sg*236+94, y+7.6)], .25, 'paint', '#e6e4dc', .10)
+            for i in range(6): x = sg*236-78+i*31; s.mesh([(x-12, y-5, 4.2), (x+12, y-5, 4.2), (x+12, y+5, 4.2), (x-12, y+5, 4.2), (x, y, 6.6)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], 'fabric', '#cfc6b2'); s.tube([(x, y, 0), (x, y, 6.5)], .16, 'metal', '#d9dcdc', 5)
+            for i in range(9): rn.random() < .5 and s.put('car' if i % 3 else 'suv', sg*236-86+i*20+rn.choice((0, 7.5)), y+rn.uniform(-.4, .4), .1, pi/2*rn.choice((-1, 1)))
+        s.box(sg*236, -52, -.06, 220, 16, .12, 'grass', '#7a9a50'); [s.put('palm', sg*236-100+i*20, -52, 0, None, 1.4) for i in range(11)]; s.box(sg*236, 56, -.06, 220, 12, .12, 'grass', '#7a9a50'); [s.put('tree', sg*236-96+i*24, 56, 0, None, 1.3) for i in range(9)]
+    s.walk((-230, -133), (230, -133), n=14, z=.1); s.walk((-60, -125), (40, -136), (120, -128), n=8, z=.1)
+    # public mosque on its lagoon
+    s.poly([(150+a, -330+b, .06) for a, b in ell(48, 104, 62, .2)], 'glass', '#3f8f96'); s.path([(150+a, -330+b) for a, b in ell(48, 106, 64, .2)], 3, 'stone', '#e6dbc2', .08, close=True); s.prism([(150+a, -330+b) for a, b in ell(40, 40)], 0, 1.4, 'stone', '#e6dfd0', tmat='paving'); s.lathe([(27, 1.4), (27, 6.4)], 48, 'glass', '#7d9a96', 150, -330); [s.box(150+cos(a)*27.2, -330+sin(a)*27.2, 1.4, .5, .5, 5.2, 'metal', '#b08a55', rot=a) for a in (i/36*TAU for i in range(36))]
+    s.lathe([(29.5, 6.2), (29.5, 7.4), (28, 7.6)], 48, 'metal', LIP, 150, -330); s.dome(150, -330, 7.2, 28, 14.5, 'glass', '#4d6f7c', 48, m=9); D = lambda a, t: (150+cos(a)*28.15*cos(t), -330+sin(a)*28.15*cos(t), 7.2+14.7*sin(t))
+    for i in range(24): [s.tube([D(i/24*TAU+sg*u*.09, u*.155) for u in range(11)], .26, 'metal', '#e4e6e4', 4) for sg in (-1, 1)]
+    s.lathe([(1.9, 0), (1.5, 12), (1.15, 30), (.5, 34), (0, 36)], 16, 'concrete', '#f3efe6', 196, -306); s.path([(110, -300), (60, -235), (20, -210)], 6, 'paving', '#e0d7c4', .1); s.walk((30, -215), (62, -238), (108, -298), n=6, z=.15)
+    s.skyline(-2500, 1500, 1.15, 2300, 56, 90, 250, depth=300)
 
 @site
 def purple(s):

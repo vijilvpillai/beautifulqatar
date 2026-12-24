@@ -1,4 +1,5 @@
 from sites import *
+from mathutils import Matrix
 from sites_b import superell, mullions
 MUD = ['#d9bd8f', '#cfae7e', '#e2caa0', '#c9a877']
 
@@ -22,6 +23,38 @@ def fanar(s, x, y, k=1.0):
     for i in range(N+1): q = i/n*TAU; rr = r-8.2*i/N; zz = z+i/N*33; R.append([(cos(q)*rr, sin(q)*rr, zz), (cos(q)*rr, sin(q)*rr, zz+5.6), (cos(q)*(rr-.6), sin(q)*(rr-.6), zz+5.6), (cos(q)*(rr-.6), sin(q)*(rr-.6), zz+4.6), (cos(q)*(rr-2.4), sin(q)*(rr-2.4), zz+4.6)])
     s.loft(R, 'plaster', '#ecdab6', close=False); s.lathe([(2.6, 52), (2.6, 58), (2.9, 58.2), (2.9, 59)], 12, 'plaster', '#ecdab6'); s.dome(0, 0, 59, 2.6, 3.4, 'plaster', '#f2e3c4', 12, 'onion', finial='#d9b35c'); s.M = M0
 
+def thumb(s, x, y, z, rot, H=6.0):
+    """Cesar's Pouce: a thumb in polished bronze with its nail, knuckle creases and the ridges of the print. Height is an estimate from the chairs and walls round it in photographs"""
+    n, m = 72, 132; V = []; C = []; k = H/6
+    rad = [(0, 1.62), (.25, 1.34), (.7, 1.10), (1.4, .93), (2.3, .86), (3.0, .92), (3.5, .87), (4.2, .95), (4.8, .93), (5.25, .82), (5.55, .67), (5.8, .46), (5.94, .23), (6, .02)]; off = [(0, -.05), (2, -.10), (3.2, -.12), (4.4, -.04), (5.2, .14), (6, .34)]
+    for j in range(m+1):
+        t = j/m; h = 6*(t if t < .86 else .86+.14*sin((t-.86)/.14*pi/2)); r0 = lerp(rad, h); ox = lerp(off, h)
+        for i in range(n):
+            a = i/n*TAU; c, q = cos(a), sin(a); px = ox+c*r0*.98; py = q*r0*1.02; e = 0
+            back = smooth(.15, -.35, c); up = smooth(3.0, 3.7, h)*smooth(5.98, 5.7, h)
+            e += .024*back*up*sin(TAU*(h+.55*(py*py)*.5+.10*fbm(px, py, h*.6))/.135)                                    # the print, arching over the pad
+            e += (1-back*up)*smooth(6, 5.3, h)*(.026*fbm(px*1.1+4, py*1.1, h*3.6)+.020*fbm(px*2.2, py*2.2, h*9))              # skin
+            for hc, w, d in ((2.72, .07, .085), (2.98, .06, .10), (3.22, .07, .075), (2.45, .06, .045)): e -= d*smooth(-.35, .5, c)*math.exp(-((h-hc-.10*cos(py*2.4)+.05*fbm(px, py, hc*3))/w)**2)   # knuckle creases
+            e -= .05*smooth(.1, -.5, c)*math.exp(-((h-3.05)/.09)**2)
+            nx = abs(py)/.64; nz = (h-4.86)/.84; d = (nx**3+abs(nz)**3)**(1/3) if c > 0 else 9
+            if d < 1.0: px = ox+c*r0*.98+(-.13-.10*(c-.72))*smooth(1, .80, d); e *= smooth(.84, 1, d); e += .004*sin(py*30)*smooth(1, .8, d)     # the nail lies in its bed
+            elif d < 1.22: e += .055*sin((d-1)/.22*pi)
+            V.append(((px+c*e)*k, (py+q*e)*k, h*k)); C.append(mix('#ffb14c', '#c67c34', min(1, max(0, -e*7)+.2*smooth(.5, 0, h))))
+    s.mesh(V, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(m) for i in range(n)], 'gold', ['#%02x%02x%02x' % tuple(int(255*min(1, max(0, v))) for v in c) if not isinstance(c, str) else c for c in C], M=at(x, y, z, rot))
+
+def cafe(s, x, y, rot, col='#a9713d', n=4, tab='#6f7a80'):
+    """a cafe table laid for tea, with bentwood chairs"""
+    M = at(x, y, 0, rot); s.lathe([(.26, 0), (.05, .06), (.04, .70), (.40, .72), (.40, .76), (0, .76)], 10, 'wood', tab, M=M)
+    s.lathe([(.05, 0), (.075, .05), (.05, .11), (.02, .16), (.03, .18), (0, .20)], 7, 'gold', '#d3a24a', .08, .05, .76, M=M); [s.lathe([(.022, 0), (.03, .07), (.0, .07)], 5, 'glass', '#c98a4a', cos(a)*.24, sin(a)*.24, .76, M=M) for a in (.4, 2.2, 4.1)]
+    for i in range(n):
+        Q = M @ at(0, 0, 0, i/n*TAU+.2) @ at(.82, 0, 0, 0)
+        s.lathe([(.20, .43), (.21, .45), (.20, .47), (0, .47)], 9, 'wood', col, M=Q)
+        for a, b in ((-.15, -.15), (-.15, .15), (.15, -.15), (.15, .15)): s.tube([(a, b, .44), (a*1.25, b*1.2, 0)], .018, 'wood', col, 3, M=Q)
+        s.tube([(.17, -.18, .45), (.24, -.17, .78), (.26, 0, .90), (.24, .17, .78), (.17, .18, .45)], .018, 'wood', col, 4, M=Q); s.tube([(.18, 0, .46), (.26, 0, .89)], .014, 'wood', col, 3, M=Q)
+
+def lantern(s, x, y, z, col='#d8a049'):
+    s.tube([(x, y, z+.34), (x, y, z+.9)], .012, 'metal', '#3a3026', 3); s.lathe([(0, 0), (.09, .04), (.15, .12), (.15, .26), (.07, .34), (0, .38)], 6, 'bulb', col, x, y, z); s.lathe([(.16, .25), (.08, .36), (.02, .42)], 6, 'metal', '#4a3a24', x, y, z); s.lathe([(.03, -.05), (.16, .11), (.16, .13)], 6, 'metal', '#4a3a24', x, y, z)
+
 @site
 def souq(s):
     """Souq Waqif: one and two storey mud-rendered houses with danchal beams and arcades. Street sizes estimated from photographs; Fanar's height is not published in the sources found, estimated at 60 m."""
@@ -44,12 +77,51 @@ def souq(s):
     # coloured umbrellas strung over the lane
     um = ['#d23b34', '#2f9c86', '#2d68b8', '#f1efe8', '#7fc3d4', '#49a35a']
     for i in range(12):
-        for k in range(4): x, y, z = -5+k*3.3+(i % 2)*1.4, 2+i*2.6, 6.2+sin(i*2+k)*.35; s.lathe([(1.15, 0), (.8, .3), (0, .52)], 8, 'fabric', um[(i*3+k*5) % 6], x, y, z); s.lathe([(0, .49), (.8, .27), (1.15, -.02)], 8, 'fabric', um[(i*3+k*5) % 6], x, y, z)
-    for i in range(6): s.tube([(-8.6, 2+i*5.6, 6.9), (8.6, 2+i*5.6, 6.9)], .03, 'metal', '#444444', 3)
-    for i in range(6): s.lamp(-3.6 if i % 2 else 3.6, -28+i*11)
+        for k in range(4): x, y, z = -5+k*3.3+(i % 2)*1.4, 5+i*2.6, 6.4+sin(i*2+k)*.35; s.tube([(x, y, z+.62), (x, y, z-.42), (x+.04, y, z-.52), (x+.12, y, z-.53), (x+.15, y, z-.45)], .018, 'metal', '#2a2a2c', 3); [s.tube([(x, y, z+.47), (x+cos(a)*.76, y+sin(a)*.76, z+.27), (x+cos(a)*1.14, y+sin(a)*1.14, z-.03)], .009, 'metal', '#8b8d90', 3) for a in (q/8*TAU for q in range(8))]; s.lathe([(1.15, 0), (.8, .3), (0, .52)], 8, 'fabric', um[(i*3+k*5) % 6], x, y, z); s.lathe([(0, .49), (.8, .27), (1.15, -.02)], 8, 'fabric', um[(i*3+k*5) % 6], x, y, z)
+    for i in range(6): s.tube([(-8.6, 5+i*5.6, 7.05), (8.6, 5+i*5.6, 7.05)], .03, 'metal', '#444444', 3)
+    for i in (0, 1, 3, 4, 5): s.lamp(-3.9 if i % 2 else 3.9, -28+i*11)
     for i in range(6): s.put('umbrella', 2.6*(1 if i % 2 else -1), 40+i*3.6)
-    s.walk((-2.5, -32), (-1.5, 10), (-3, 50), n=12); s.walk((2.6, 50), (1.6, 5), (3, -32), n=12); s.walk((5.6, -24), (5.4, 24), n=6); s.walk((-5.6, 26), (-5.6, -22), n=6); s.put('palm', -4, 47); s.put('palm', 9, 50); s.scatter('palm', 10, -60, 70, 60, 92); s.meta['birds'] = 8
+    s.walk((-3.1, -32), (-3.3, -8), (-1.5, 10), (-3, 50), n=12); s.walk((2.6, 50), (1.6, 5), (3.4, -8), (3, -32), n=12); s.walk((5.6, -24), (5.4, 24), n=6); s.walk((-5.6, 26), (-5.6, -22), n=6); s.put('palm', -4, 47); s.put('palm', 9, 50); s.scatter('palm', 10, -60, 70, 60, 92); s.meta['birds'] = 8
     s.skyline(0, 560, 0, 700, 24, 40, 150)
+    # ---- the golden thumb at the meeting of the lanes, and the cafes round its foot
+    s.lathe([(2.15, 0), (2.15, .12), (2.05, .16), (0, .16)], 36, 'stone', '#8f8878', 0, -9); thumb(s, 0, -9, .14, -pi/2+.85); [s.light(cos(a)*2.4, -9+sin(a)*2.4, .3, 1.6, '#ffd28a') for a in (-2.6, -1.6, -.6, 1.6)]; [s.lathe([(.10, 0), (.10, .10), (.07, .12)], 8, 'bulb', '#ffdf9f', cos(a)*2.4, -9+sin(a)*2.4) for a in (-2.6, -1.6, -.6, 1.6)]
+    for i, (x, y) in enumerate(((-6, -13.5), (-6.1, -10.6), (-5.9, -7.6), (6, -14), (6.1, -11.2), (5.9, -8.2), (6.1, -5.4), (-6, -3), (-6.1, 13), (6, 16), (6.1, 19), (-6, 21))): cafe(s, x, y, i*.7, ('#b07a43', '#8c5a30', '#2f3a46')[i % 3], 4 if i % 2 else 3)
+    for x, y, c in ((-4.7, -12, '#33302e'), (4.7, -9.8, '#33302e'), (-4.8, 14.4, '#e8dcc0'), (4.8, 17.6, '#5a7a3c')): s.lathe([(.32, 0), (.32, .08), (.04, .1), (.035, 1.0)], 8, 'metal', '#4a4a4a', x, y); s.lathe([(.05, .95), (.17, 1.05), (.13, 1.9), (.06, 2.75), (0, 2.9)], 8, 'fabric', c, x, y); s.tube([(x-.13, y, 1.6), (x, y-.14, 1.6), (x+.13, y, 1.6), (x, y+.14, 1.6), (x-.13, y, 1.6)], .02, 'fabric', '#e6d8b0', 3)   # parasols furled for the evening
+    # wall by wall: carved gypsum grilles, carved doors, hanging signs, wall lanterns, waterspouts, striped and maroon awnings
+    for sg in (-1, 1):
+        X = sg*8.42; f = pi/2 if sg < 0 else -pi/2
+        for i in range(13):
+            y = -29+i*5.1; s.box(X, y, 3.5, .10, 1.15, .72, 'plaster', '#f0e2c4'); s.box(X-sg*.04, y, 3.6, .10, .95, .52, 'plaster', '#8d7450')
+            for a in range(6): s.box(X-sg*.08, y-.40+a*.16, 3.6, .08, .035, .52, 'plaster', '#efe0c0')
+            for a in range(3): s.box(X-sg*.08, y, 3.70+a*.15, .08, .95, .035, 'plaster', '#efe0c0')
+            lantern(s, sg*7.75, y+1.7, 2.75, ('#ffb95a', '#e8764a', '#7fc3b0')[i % 3]); s.tube([(sg*8.4, y+1.7, 3.62), (sg*7.72, y+1.7, 3.66)], .025, 'metal', '#3a3026', 4)
+            if i % 2 == 0: s.box(sg*7.7, y-1.5, 3.05, .95, .07, .5, 'wood', '#5b3a20'); s.box(sg*7.7, y-1.5, 3.13, .8, .09, .34, 'wood', '#d9bd86'); [s.box(sg*7.7-.28+a*.14, y-1.5, 3.2+.05*(a % 2), .09, .11, .10+.06*((a*5) % 3), 'wood', '#3a2412') for a in range(5)]; s.tube([(sg*8.4, y-1.5, 3.62), (sg*7.2, y-1.5, 3.62)], .025, 'metal', '#3a3026', 4)
+            if i % 4 == 1:
+                for a in range(8): w = 3.4/8; y0 = y-1.7+a*w; c = '#7a2233' if (a % 2) else '#f0e6d2'; s.mesh([(X, y0, 3.35), (X, y0+w, 3.35), (X-sg*1.5, y0+w, 2.75), (X-sg*1.5, y0, 2.75), (X-sg*1.5, y0+w, 2.52), (X-sg*1.5, y0, 2.52)], [(0, 1, 2, 3), (3, 2, 1, 0), (3, 2, 4, 5), (5, 4, 2, 3)], 'fabric', c)
+            if i % 3 == 2: s.tube([(X, y+2.4, 5.0), (X-sg*.75, y+2.4, 4.9)], .07, 'wood', '#5a3d22', 6)
+    # stalls: rugs, brass coffee pots, pottery, baskets, perfume, birdcages, prayer beads
+    rg = ('#8e2430', '#23405f', '#a8662d', '#2d5b4a')
+    for i in range(8):
+        sg = -1 if i % 2 else 1; y = -25+i*7.1; x = sg*6.7
+        s.box(x, y, 0, 1.0, 1.9, .72, 'wood', '#7a5230'); s.box(x, y, .72, 1.1, 2.0, .05, 'fabric', rg[i % 4])
+        for a in range(6):
+            q = y-.8+a*.32
+            if i % 3 == 0: s.lathe([(.05, 0), (.09, .04), (.10, .12), (.045, .2), (.06, .26), (0, .34)], 8, 'gold', ('#d8a44a', '#c4ccd0')[a % 2], x+(.2 if a % 2 else -.2), q, .77); s.tube([(x+(.2 if a % 2 else -.2)-sg*.08, q, .9), (x+(.2 if a % 2 else -.2)-sg*.2, q, 1.02)], .02, 'gold', '#d8a44a', 3, .008)
+            elif i % 3 == 1: s.lathe([(.07, 0), (.14, .10), (.12, .2), (.06, .26), (.08, .3)], 8, 'plaster', ('#b5623a', '#c98a52', '#2f7f8c', '#e6d3ad')[a % 4], x+(.22 if a % 2 else -.2), q, .77)
+            else: s.lathe([(.12, 0), (.16, .12), (.15, .14), (.0, .16)], 8, 'wood', '#c79f5f', x, q, .77); s.lathe([(.14, .13), (0, .24)], 7, 'plaster', ('#6d3b1f', '#c9a23a', '#7d2f24')[a % 3], x, q, .77)
+        for a in range(3): z = 1.35-a*.02; s.box(sg*8.35, y-.9+a*.9, .9, .05, .78, 1.7, 'fabric', rg[(i+a) % 4]); s.box(sg*8.31, y-.9+a*.9, 1.02, .05, .56, 1.46, 'fabric', '#e6d3a8'); s.box(sg*8.27, y-.9+a*.9, 1.12, .05, .42, 1.26, 'fabric', rg[(i+a+1) % 4]); s.lathe([(0, -.26), (.13, 0), (0, .26)], 4, 'fabric', '#e0a94a', sg*8.24, y-.9+a*.9, 1.75)
+    for x, y in ((-7.4, 27), (7.4, 9), (-7.4, -18.6)):
+        for a in range(3):
+            z = 1.0+a*.62; s.lathe([(.22, 0), (.22, .34), (.12, .46), (0, .50)], 10, 'wood', '#d9b46a', x, y+a*.1, z) if a == 9 else [s.tube([(x+cos(q)*.22, y+sin(q)*.22, z), (x+cos(q)*.22, y+sin(q)*.22, z+.34), (x, y, z+.5)], .008, 'metal', '#d9b46a', 3) for q in (w/10*TAU for w in range(10))]; s.lathe([(.23, 0), (.23, .03), (0, .03)], 10, 'wood', '#8a5a30', x, y, z); s.lathe([(0, 0), (.05, .05), (.03, .12), (0, .14)], 6, 'fabric', ('#e8d23a', '#5fb04a', '#3f8fc0')[a], x, y, z+.1)
+    # planters with clipped greenery, a roofed hand cart, sacks on a trolley, strings of bulbs, a cat or two
+    for x, y in ((-4.4, -20), (4.4, -21), (-4.5, 1.5), (4.5, 2.5), (-4.4, 30), (4.4, 33)): s.lathe([(.45, 0), (.72, .28), (.78, .5), (.70, .52), (.62, .46), (0, .46)], 14, 'stone', '#b59b78', x, y); s.put('shrub', x, y, .42, None, .95)
+    s.box(3.6, 25, .55, 1.3, 2.3, .5, 'wood', '#8a4e2c'); s.box(3.6, 25, 2.35, 1.8, 2.9, .10, 'wood', '#7a2f28', taper=.96); [s.tube([(3.6+a, 25+b, .6), (3.6+a, 25+b, 2.36)], .035, 'wood', '#5b3a20', 4) for a in (-.6, .6) for b in (-1.1, 1.1)]
+    for k in (-1, 1): s.tube([(3.6+k*.74, 25+cos(a/14*TAU)*.42, .43+sin(a/14*TAU)*.42) for a in range(15)], .035, 'wood', '#4a2c17', 4); [s.tube([(3.6+k*.74, 25, .43), (3.6+k*.74, 25+cos(a)*.42, .43+sin(a)*.42)], .016, 'wood', '#6d4526', 3) for a in (q/8*TAU for q in range(8))]
+    for a in range(10): s.lathe([(0, 0), (.09, .06), (.08, .14), (0, .18)], 6, 'plaster', ('#d9822b', '#c23b2e', '#e2c23a')[a % 3], 3.2+(a % 4)*.26, 24.2+(a//4)*.5, 1.05)
+    for i in range(7):
+        y = -2.5+i*6.2; P = [(-8.3+16.6*q/12, y, 5.6-.85*sin(q/12*pi)) for q in range(13)]
+        s.tube(P, .007, 'metal', '#2c2620', 3); [s.lathe([(0, -.10), (.032, -.05), (.012, 0)], 5, 'bulb', '#ffd48a', *p) for p in P[1:-1]]
+    for x, y, r, c in ((-3.4, -14.6, .4, '#c98a4a'), (4.9, 6.4, 2.2, '#4a4440')): M = at(x, y, 0, r); s.lathe([(.0, 0), (.13, .05), (.12, .2), (.07, .32), (0, .36)], 8, 'fabric', c, M=M); s.lathe([(0, 0), (.075, .05), (.06, .12), (0, .14)], 7, 'fabric', c, .07, 0, .33, M=M); [s.lathe([(.025, 0), (0, .06)], 3, 'fabric', c, .07, q, .45, M=M) for q in (-.04, .04)]; s.tube([(-.1, 0, .04), (-.24, .08, .03), (-.22, .22, .03)], .022, 'fabric', c, 4, M=M)
 
 @site
 def katara(s):
@@ -174,36 +246,135 @@ def mosque(s):
     s.path([(-600, -160), (600, -160)], 18, 'asphalt', '#5a5b5f', .1); s.drive((-560, -164), (560, -164), n=10); s.drive((560, -156), (-560, -156), n=10)
     s.skyline(0, 230, 0, 900, 60, 8, 18, 'resid', depth=200, cols=['#e2cfa8', '#d8c096', '#ece0c6']); s.skyline(480, 820, -.3, 900, 40, 90, 245)
 
-def westbay(s, x0, y0, k=1.0):
-    """signature towers of West Bay at their published heights"""
-    T = lambda x, y, rot=0: at(x0+x*k, y0+y*k, 0, rot, k); s_ = s
-    L = lambda M, r, col, mat='tower', uv=True, n=24, sq=0, rib=0, rot=0: s.lathe(r, n, mat, col, M=M, uv=uv, sq=sq, rib=rib, rot=rot)
-    # Doha Tower 238 m
-    M = T(0, 0)
-    n = 28; pr = [(22.5, 0), (22.5, 60), (22.5, 120), (22.4, 178), (21.6, 188), (19.8, 196), (16.8, 203), (12.6, 209), (7.5, 213), (1, 215)]; v = []; uv = []
+def westbay(s, x0, y0, k=1.0, lite=False):
+    """West Bay from the water, laid out after photographs of the bay: Doha Tower 238 m, Tornado Tower 195 m, Palm Towers 245 m, Al Bidda Tower 197 m and World Trade Center 241 m (pub); every other height is read off the pictures"""
+    T = lambda x, y, rot=0: at(x0+x*k, y0+y*k, 0, rot, k); F = 2 if lite else 1
+    grow = lambda R, e: (lambda cx, cy: [(cx+(x-cx)*(1+e/max(1, math.hypot(x-cx, y-cy))), cy+(y-cy)*(1+e/max(1, math.hypot(x-cx, y-cy)))) for x, y in R])(sum(p[0] for p in R)/len(R), sum(p[1] for p in R)/len(R))
+    def slabs(M, ring, z0, z1, step, e=.5, h=.45, col='#dfe5e7', mat='metal'):
+        """floor edges standing proud of the glass"""
+        z = z0
+        while z <= z1: R = ring(z); s.loft([(R, z-h), (grow(R, e), z), (R, z+h)], mat, col, M=M); z += step*F
+    def fins(M, ring, idx, z0, z1, m=6, e=.35, r=.28, col='#dfe5e7', mat='metal'):
+        for i in idx: s.tube([(*grow(ring(z), e)[i], z) for z in [z0+(z1-z0)*q/m for q in range(m+1)]], r, mat, col, 3, M=M)
+    def skin(M, ring, zs, mat, col): s.loft([(ring(z), z) for z in zs], mat, col, M=M, uv=True)
+    box = lambda x, y, w, d, c=0: [(x-w/2+c, y-d/2), (x+w/2-c, y-d/2), (x+w/2, y-d/2+c), (x+w/2, y+d/2-c), (x+w/2-c, y+d/2), (x-w/2+c, y+d/2), (x-w/2, y+d/2-c), (x-w/2, y-d/2+c)] if c else [(x-w/2, y-d/2), (x+w/2, y-d/2), (x+w/2, y+d/2), (x-w/2, y+d/2)]
+    def plant(M, x, y, z, w, d):
+        """what stands on a roof: plant room, coolers, a window-cleaning crane, a mast and its red lamp"""
+        s.box(x, y, z, w, d, 3.4, 'concrete', '#b9bab6', M=M)
+        if lite: return
+        for i in range(3): s.box(x-w*.3+i*w*.3, y-d*.75, z, w*.2, d*.3, 1.6, 'metal', '#c9ced0', M=M)
+        s.box(x+w*.7, y, z, 1.6, 1.6, 2.6, 'metal', '#d8dadb', M=M); s.tube([(x+w*.7, y, z+2.6), (x+w*.7, y-d*.9, z+5.6)], .28, 'metal', '#d8dadb', 4, M=M); s.tube([(x, y, z+3.4), (x, y, z+12)], .22, 'metal', '#cfd3d5', 4, .08, M=M); s.lathe([(.4, 0), (.4, .7), (0, 1)], 5, 'bulb', '#ff4a3a', x, y, z+12, M=M)
+    def podium(M, w, d, h, col='#e6dcc6', x=0, y=0):
+        s.prism(box(x, y, w, d), 0, h, 'punched', col, uv=True, M=M); s.prism(box(x, y, w+1.4, d+1.4), h, h+.9, 'stone', mix(col, '#ffffff', .3), M=M)
+        if lite: return
+        s.box(x, y-d/2-2.6, 5.2, w*.34, 6, .5, 'metal', '#dfe3e4', M=M); s.box(x, y-d/2-.25, 0, w*.3, .5, 5, 'glass', '#6d8a94', M=M)
+        for i in range(4): s.tube([(x-w*.15+i*w*.1, y-d/2-5, 0), (x-w*.15+i*w*.1, y-d/2-5, 5.2)], .22, 'metal', '#d5dadc', 5, M=M)
+        s.light(x0+(M.translation.x-x0), M.translation.y-(d/2+4)*k, 4.4, 8, '#ffd9a0')
+    # ---- Doha Tower: a cylinder in a lace of aluminium, over a sunken garden with a glass canopy
+    M = T(44, 6); n = 24 if lite else 40; pr = [(22.5, 0), (22.5, 45), (22.5, 90), (22.5, 135), (22.4, 176), (21.7, 186), (20.1, 194), (17.4, 201), (13.6, 207), (9, 211.5), (4.2, 214.4), (1.6, 216)]; v = []; uv = []
     for r, z in pr:
-        for i in range(n+1): q = i/n*TAU; v.append((cos(q)*r, sin(q)*r, z)); uv.append((i/n*10, z/14))
-    s.mesh(v, [(a*(n+1)+i, a*(n+1)+i+1, (a+1)*(n+1)+i+1, (a+1)*(n+1)+i) for a in range(len(pr)-1) for i in range(n)], 'tri', '#cfcabb', uv, M=M); s.tube([(0, 0, 214), (0, 0, 238)], 1.2, 'metal', '#e6e6e2', 5, .2, M=M)
-    # Tornado Tower 195 m
-    M = T(66, 34); g = [(19.5+9*((u-.62)/.62)**2, 195*u) for u in [i/14 for i in range(15)]]; L(M, g, '#9fc0d2'); 
-    for j in range(12):
-        for sg in (1, -1): s.tube([(cos(j/12*TAU+sg*u*1.5)*(19.9+9*((u-.62)/.62)**2), sin(j/12*TAU+sg*u*1.5)*(19.9+9*((u-.62)/.62)**2), 195*u) for u in [i/10 for i in range(11)]], .55, 'metal', '#f0f3f4', 3, M=M)
-    s.lathe([(20, 195), (0, 196)], 20, 'metal', '#c9ced0', M=M)
-    # Palm Towers 245 m
-    for x in (-62, -118): M = T(x, 26, .39); L(M, [(28, 0), (28, 14), (18, 14), (20, 100), (18.5, 180), (15, 212), (11, 220), (4, 238)], '#93bccb', n=20, sq=5); s.tube([(0, 0, 236), (0, 0, 245)], .9, 'metal', '#e6e6e2', 4, .2, M=M)
-    # Al Bidda Tower 197 m, twisting
-    M = T(124, 10); tri = lambda r, t: [(cos(i/30*TAU+t)*r*(1+.17*cos(3*i/30*TAU)), sin(i/30*TAU+t)*r*(1+.17*cos(3*i/30*TAU))) for i in range(30)]; s.loft([(tri(20.5-2.5*sin(u*pi)+u*1.5, u*1.047), 197*u) for u in [i/16 for i in range(17)]], 'tower', '#8fb4c6', M=M, uv=True); s.loft([(tri(22, 1.047), 197), (tri(20, 1.1), 205)], 'metal', '#c3d3da', M=M, cap=True)
-    # World Trade Center 241 m
-    M = T(-172, 40); L(M, [(17, 0), (17, 232)], '#86a9bb'); s.lathe([(18, 226), (25, 228), (25, 231), (17, 233), (0, 236)], 24, 'metal', '#e2e6e7', M=M); s.tube([(0, 0, 235), (0, 0, 241)], .8, 'metal', '#eeeeee', 4, M=M); s.loft([(ell(24, 12+3*sin(u*3.14), 30-10*u), 205*u) for u in (0, .3, .6, 1)], 'tower', '#b3cad3', M=T(-172, 30), uv=True, cap=True)
-    # stepped sandstone tower with a pointed crown, about 250 m
-    M = T(186, 60); [s.prism(ell(8, r, None, .39), a, b, 'punched', '#e2c9a0', uv=True, M=M) for r, a, b in ((24, 0, 60), (21, 60, 165), (17, 165, 212), (13, 212, 230))]; s.lathe([(12, 230), (2, 246), (0, 252)], 8, 'metal', '#b9c2c4', M=M)
-    for x, y, w, h, c, m in ((30, -30, 15, 150, '#a9c3cc', 'tower'), (-30, 60, 17, 172, '#8fb0c0', 'tower'), (100, 66, 15, 186, '#d3c6a8', 'tower'), (-92, 74, 16, 160, '#b9c6c8', 'tower'), (156, 14, 14, 132, '#7f9fb0', 'tower'), (220, 20, 15, 118, '#cfc6b2', 'punched'), (-214, 20, 15, 140, '#c3ced0', 'tower'), (-246, 50, 16, 118, '#a3bcc6', 'tower'), (250, 56, 16, 146, '#93b4c2', 'tower'), (-20, 110, 16, 208, '#a8c0ca', 'tower'), (60, 120, 17, 190, '#c9bd9c', 'tower'), (-140, 110, 16, 184, '#86a7b8', 'tower'), (150, 120, 16, 170, '#b9cbd0', 'tower'), (290, 30, 15, 92, '#d9cdb4', 'punched'), (-290, 30, 16, 96, '#d9cdb4', 'punched')):
-        M = T(x, y, x*.1); q = [(-w, -w*.8), (w, -w*.8), (w, w*.8), (-w, w*.8)]; s.prism(q, 0, h*.88, m, c, uv=True, M=M); s.prism([(a*.8, b*.8) for a, b in q], h*.88, h, m, c, uv=True, M=M, scale=.7 if int(x) % 3 else .25); s.box(0, 0, 0, w*2.8, w*2.6, 9, 'punched', '#e6dcc6', M=M)
+        for i in range(n+1): q = i/n*TAU; v.append((cos(q)*r, sin(q)*r, z)); uv.append((i/n*20, z/7))
+    s.mesh(v, [(a*(n+1)+i, a*(n+1)+i+1, (a+1)*(n+1)+i+1, (a+1)*(n+1)+i) for a in range(len(pr)-1) for i in range(n)], 'tri', '#d3d2ca', uv, M=M); dr = lambda z: lerp([(b, a) for a, b in pr], z)
+    dring = lambda z: ell(n, dr(z)); slabs(M, dring, 12, 208, 4.05, .42, .3, '#e9e9e4')
+    fins(M, dring, range(0, n, F), 9, 211, 14, .12, .20, '#e4e4de')
+    s.lathe([(22.9, 127.4), (23.3, 128), (23.3, 130), (22.9, 130.6)], n, 'bulb', '#d98a3c', M=M)   # the lit belt two thirds of the way up
+    s.lathe([(4.4, 214), (3.4, 215.6), (1.7, 218), (.95, 222), (.55, 230), (.12, 238)], 10, 'metal', '#f0f1ee', M=M); s.lathe([(26, 0), (26, .9), (23, 1), (23, 8.2), (22.5, 8.4)], n, 'glass', '#7d99a2', M=M)
+    if not lite:
+        for i in range(20): a = i/20*TAU; s.tube([(cos(a)*24.6, sin(a)*24.6, .8), (cos(a+.16)*22.7, sin(a+.16)*22.7, 11)], .3, 'metal', '#e8e9e6', 4, M=M); s.tube([(cos(a+.16)*24.6, sin(a+.16)*24.6, .8), (cos(a)*22.7, sin(a)*22.7, 11)], .3, 'metal', '#e8e9e6', 4, M=M)
+        s.loft([[(-26+i*4.3, -38, 1.2), (-26+i*4.3, -22, 7.5)] for i in range(13)][::-1], 'glass', '#8fb0b8', close=False, M=M)
+        for i in range(13): s.tube([(-26+i*4.3, -38, 1.3), (-26+i*4.3, -22, 7.7)], .16, 'metal', '#eef0f0', 4, M=M)
+        for j in range(4): s.tube([(-26, -38+j*5.3, 1.4+j*2.1), (25.6, -38+j*5.3, 1.4+j*2.1)], .13, 'metal', '#eef0f0', 4, M=M)
+    # ---- Tornado Tower: an hourglass in a corset of crossing steel
+    M = T(2, 70); tr = lambda z: 17.6+8.6*((z-112)/112)**2 if z < 112 else 17.6+7.4*((z-112)/83)**2; n = 24 if lite else 36
+    tring = lambda z: ell(n, tr(z)); skin(M, tring, [195*i/18 for i in range(19)], 'tower', '#7fa3b8'); slabs(M, tring, 9, 190, 7.8, .28, .32, '#8b9aa3')
+    c = 12 if lite else 18
+    for j in range(c):
+        for sg in (1, -1): s.tube([(cos(j/c*TAU+sg*z*.0092)*(tr(z)+.75), sin(j/c*TAU+sg*z*.0092)*(tr(z)+.75), z) for z in [195*i/14 for i in range(15)]], .52, 'metal', '#f2f4f4', 4, M=M)
+    s.lathe([(tr(195)-.4, 193.6), (tr(195)+1.3, 194), (tr(195)+1.3, 196.4), (tr(195)-.8, 197.6), (tr(195)-1.4, 195)], n, 'metal', '#e3e8ea', M=M); s.poly([(*p, 195) for p in ell(n, tr(195)-1)], 'concrete', '#a9abaa', M=M); plant(M, 0, 0, 195, 14, 10)
+    s.lathe([(33, 0), (33, 7), (34, 7.2), (34, 8.4), (26, 8.6)], n, 'tower', '#9db4bd', M=M, uv=True)
+    # ---- Palm Towers: twins whose sides step out like a palm trunk
+    for x, y, rot in ((-176, 92, .10), (-46, 84, -.06)):
+        M = T(x, y, rot); q = 49
+        def wing(cx, w, d, h, cut, col):
+            for a in range(5):
+                za = 14+a*q; zb = min(h, za+q)
+                if za >= h: break
+                f = lambda z, za=za: (lambda e: box(cx+(1 if cx > 0 else -1)*e, 0, w, d+e*1.6, 2.2))(-1.1+2.4*(z-za)/q)
+                top = f(zb); R1 = [(px, py, zb-(cut*(1-abs(px-cx)/w-.5) if zb == h else 0)+(cut*((px-cx)/w*(1 if cx > 0 else -1)) if zb == h else 0)) for px, py in top]; s.loft([[(*p, za) for p in f(za)], R1], 'tower', col, M=M, uv=True, sharp=True, cap=True)
+                s.loft([(f(za), za-.7), (grow(f(za), .9), za-.35), (f(za), za+.1)], 'metal', '#c6d3d9', M=M); slabs(M, f, za+8, zb-(cut+2 if zb == h else 3), 8.2, .22, .26, '#a9bcc6')
+                if not lite: fins(M, f, (0, 1, 4, 5), za+.4, zb-(cut+1 if zb == h else .4), 1, .15, .24, '#d3dee3')
+        s.prism(box(0, 0, 12, 27), 0, 236, 'tower', '#4d6b7c', uv=True, M=M); wing(-11.5, 12, 30, 243, 7, '#7f9fb1'); wing(11.5, 12, 30, 245, 5, '#86a6b7')
+        if not lite:
+            for z in range(20, 234, 8): s.box(0, -13.7, z, 11.6, .5, .45, 'metal', '#93a8b3', M=M)
+        plant(M, 0, 0, 236, 7, 9); podium(M, 48, 42, 13, '#dcd6c8')
+    # ---- Al Bidda Tower: three sides that turn sixty degrees on the way up, widening to a tilted rim
+    M = T(-222, 8, .35); n = 30; H = 197
+    def bring(z):
+        u = z/H; r = 16.4+6.4*u**1.3-2.2*sin(u*pi); t = u*1.047; return [(cos(i/n*TAU+t)*r*(1+.15*cos(3*i/n*TAU)), sin(i/n*TAU+t)*r*(1+.15*cos(3*i/n*TAU))) for i in range(n)]
+    zs = [186*i/16 for i in range(17)]; tilt = lambda x, y: 192+.30*(x*cos(.5)-y*sin(.5)); rim = [(x, y, tilt(x, y)) for x, y in bring(H)]; skin(M, bring, zs, 'tower', '#b4c5cc'); s.loft([[(*p, 186) for p in bring(186)], rim], 'tower', '#b4c5cc', M=M, uv=True); slabs(M, bring, 8, 184, 7.8, .2, .24, '#c9d3d6')
+    for j in range(0, n, 2 if lite else 1):
+        for sg in (1, -1):
+            pts = []
+            for i in range(17): z = 186*i/16; R = grow(bring(z), .32); a = (j+sg*i*.75) % n; f = a-int(a); p, w = R[int(a)], R[(int(a)+1) % n]; pts.append((p[0]+(w[0]-p[0])*f, p[1]+(w[1]-p[1])*f, z))
+            s.tube(pts, .17, 'metal', '#eef1f1', 3, M=M)
+    for j in (5, 15, 25): fins(M, bring, (j,), 2, 186, 16, .3, .75, '#5b6d77')
+    s.tube([(x, y, z+.5) for x, y, z in rim+rim[:1]], .95, 'metal', '#f1f3f3', 6, M=M); s.poly([(x*.97, y*.97, z-3) for x, y, z in rim], 'concrete', '#9b9f9f', M=M); podium(M, 46, 40, 9, '#dfe0da')
+    # ---- World Trade Center: a glass drum against a slab, with a round restaurant near the top and a flame for a spire
+    M = T(-92, 20); n = 28; w1 = lambda z: ell(n, 15.5, 17); skin(M, w1, [0, 60, 120, 180, 226], 'tower', '#6e93a8'); s.prism(box(11, 5, 16, 28), 0, 236, 'tower', '#3f5a6b', uv=True, M=M); s.prism(box(-15, 10, 17, 24), 0, 172, 'tower', '#58798c', uv=True, M=M); plant(M, -15, 10, 172, 7, 9)
+    slabs(M, lambda z: [(x, y) for x, y in w1(z)], 8, 214, 3.9, .75, .30, '#eef2f3')
+    if not lite: slabs(M, lambda z: box(-15, 10, 17, 24), 10, 168, 7.8, .3, .3, '#b7c6cd')
+    s.lathe([(15.6, 214), (25.5, 221), (27, 222), (27, 226.6), (26, 227.4), (16, 228.4)], 36, 'metal', '#dfe6e8', M=M); s.lathe([(27.15, 222.6), (27.15, 226)], 36, 'tower', '#8fb0c0', M=M, uv=True); s.prism(ell(20, 12.5), 228, 238, 'tower', '#4d6b7c', uv=True, M=M)
+    s.lathe([(5.4, 236), (4.6, 238), (2.7, 240), (1.3, 243.5), (1.7, 246), (.9, 249.5), (0, 254)], 10, 'paint', '#a8322e', M=M); podium(M, 56, 46, 11, '#e2dccd')
+    # ---- the dark tower of curved leaves
+    M = T(-276, 44, .2)
+    for a, h, col in ((0, 186, '#5f7f8c'), (2.09, 176, '#6f8f9b'), (4.19, 168, '#557380')):
+        leaf = lambda z, a=a, h=h: (lambda r: [(cos(a)*7.5+cos(a+(i/9-.5)*3.3)*r, sin(a)*7.5+sin(a+(i/9-.5)*3.3)*r) for i in range(10)])(12.6-2.6*sin(z/h*pi)); skin(M, leaf, [h*i/9 for i in range(10)], 'tower', col); s.poly([(*p, h) for p in leaf(h)], 'concrete', '#8f9699', M=M)
+        slabs(M, leaf, 8, h-2, 7.6, .35, .32, '#a9bcc3'); fins(M, leaf, (0, 9), 1, h+3, 9, .3, .5, '#c3d0d5')
+    podium(M, 50, 40, 10)
+    # ---- the sandstone tower: glass slots between stone piers, stepping up to a small dome
+    M = T(130, 16); st = '#e0c49b'; hi = '#ecd6b2'
+    for w, z0, z1 in ((38, 0, 150), (31, 150, 172), (23, 172, 186), (15, 186, 195)):
+        s.prism(box(0, 0, w, w, w*.16), z0, z1, 'punched', st, uv=True, M=M); s.loft([(box(0, 0, w, w, w*.16), z1-1.2), (grow(box(0, 0, w, w, w*.16), 1), z1-.5), (grow(box(0, 0, w, w, w*.16), 1), z1+.7), (box(0, 0, w-1, w-1, w*.16), z1+.8)], 'stone', hi, M=M)
+        for r in range(4):
+            Q = M @ at(0, 0, 0, r*pi/2)
+            if z1 <= 172: s.box(0, -w/2-.1, z0+(6 if not z0 else 0), w*.30, 1.0, z1-z0-(12 if not z0 else 4), 'glass', '#49687a', M=Q)
+            for q in (-.20, .20): s.box(w*q, -w/2-.35, z0, 1.7, 1.7, z1-z0+3.2, 'stone', hi, M=Q); s.lathe([(1.1, 0), (.9, 1.2), (0, 3)], 6, 'stone', hi, w*q, -w/2-.35, z1+3.2, M=Q)
+            if not lite and z1 <= 172:
+                for z in range(int(z0)+12, int(z1)-6, 8): s.box(0, -w/2-.7, z, w*.30, .5, .7, 'stone', hi, M=Q)
+                for q in (-.34, .34): [s.box(w*q, -w/2-.6, z, 3.4, 1.4, .3, 'stone', hi, M=Q) for z in range(int(z0)+10, int(z1)-6, 8)]
+    s.dome(0, 0, 195.6, 6.4, 6.6, 'stone', '#d9b98c', 16, finial='#d9a441', M=M); podium(M, 56, 50, 12, '#ead7b4')
+    # ---- the tower with a needle point
+    M = T(210, 48); s.prism(box(0, 0, 26, 26, 3), 0, 128, 'tower', '#7694a4', uv=True, M=M); slabs(M, lambda z: box(0, 0, 26, 26, 3), 8, 126, 7.8, .35, .35, '#d2dadd'); s.loft([(box(0, 0, 24, 24, 3), 128), (box(0, 0, 13, 13, 1.6), 156), (box(0, 0, .6, .6, .07), 186)], 'tower', '#5c7c8e', M=M, uv=True, sharp=True)
+    for i in range(4): s.tube([(*turn([(12, 12)], i*pi/2)[0], 128), (*turn([(6.5, 6.5)], i*pi/2)[0], 156), (0, 0, 188)], .6, 'metal', '#eef1f1', 4, M=M)
+    podium(M, 44, 40, 10)
+    # ---- white frame round blue glass, flat brow on top
+    M = T(262, 60); s.prism(box(0, 0, 22, 24), 0, 194, 'tower', '#3e6a90', uv=True, M=M)
+    for q in (-12.5, 12.5): s.prism(box(q, 0, 7, 28), 0, 200, 'punched', '#eee6d6', uv=True, M=M)
+    s.box(0, 0, 200, 37, 33, 4.5, 'stone', '#f1eadc', M=M); s.box(0, -14, 188, 18, 3, 12, 'stone', '#f1eadc', M=M); [s.box(0, -12.4, z, 18, .8, .8, 'metal', '#dfe6e8', M=M) for z in range(12, 186, 8*F)]; plant(M, 0, 0, 204.5, 12, 10); podium(M, 46, 42, 12, '#ece4d2')
+    # ---- quarter-round roof, drum with a dome, and the pair under tilted caps
+    M = T(306, 8); arc = [(-14+28*i/8, 88+38*sin(i/8*pi/2)) for i in range(9)]
+    for sg, y in ((1, -11), (-1, 11)): P = [(-14, y, 0), (14, y, 0)]+[(x, y, z) for x, z in arc[::-1]]; s.mesh(P[::sg], [tuple(range(11))], 'tower', '#86a4b1', [(p[0], p[2]) for p in P][::sg], M=M)
+    s.loft([[(x, -11.6, z+.4), (x, 11.6, z+.4)] for x, z in arc][::-1], 'metal', '#e9eced', close=False, M=M); s.quad((-14, 11, 0), (-14, -11, 0), (-14, -11, 88), (-14, 11, 88), 'tower', '#86a4b1', [(0, 0), (22, 0), (22, 88), (0, 88)]) if False else s.prism(box(-14.2, 0, 1, 22), 0, 88, 'stone', '#e9e1d0', M=M); s.prism(box(14.2, 0, 2, 23), 0, 126, 'stone', '#e9e1d0', M=M); [s.box(0, -11.3, z, 27, .7, .6, 'stone', '#efe8da', M=M) for z in range(8, 86, 6*F)]; podium(M, 38, 34, 8)
+    M = T(342, 34); w2 = lambda z: ell(20, 13); skin(M, w2, [0, 80, 160], 'tower', '#8ca7b0'); slabs(M, w2, 8, 156, 7.8, .5, .5, '#efe7d6'); fins(M, w2, range(0, 20, 5), 0, 162, 1, .3, .9, '#efe7d6', 'stone'); s.lathe([(14, 160), (14, 163), (10, 163.4), (10, 170)], 20, 'stone', '#efe7d6', M=M); s.dome(0, 0, 170, 9.6, 8, 'metal', '#c4cfd2', 18, finial='#d9a441', M=M); podium(M, 40, 36, 10)
+    for x, y in ((-338, 60), (398, 50), (-384, 34)):
+        M = T(x, y, .12 if x > 0 else -.1); b = lambda z: box(0, 0, 25, 25, 4); skin(M, b, [0, 70, 142], 'tower', '#6f8c98'); slabs(M, b, 8, 140, 7.6, .35, .4, '#cfd8da'); s.poly([(*p, 142) for p in b(0)], 'concrete', '#a9abaa', M=M)
+        s.loft([[(px*1.0, py, 142) for px, py in box(0, 0, 21, 21)], [(px*1.42, py*1.42, 152+px*.28) for px, py in box(0, 0, 21, 21)], [(px*1.42, py*1.42, 153.6+px*.28) for px, py in box(0, 0, 21, 21)]], 'metal', '#dbe1e2', M=M, cap=True, sharp=True); podium(M, 40, 38, 10)
+    # ---- the older hotels and offices along the front, with balconies
+    for x, y, w, d, h, col in ((-262, -14, 34, 20, 52, '#e9dcc2'), (-134, -6, 30, 22, 62, '#ead9bb'), (-14, -8, 34, 20, 30, '#e6dfd0'), (88, -14, 26, 18, 44, '#efe7d8'), (176, -10, 36, 20, 56, '#e4cfa8'), (252, -12, 40, 18, 34, '#ebe3d3'), (-324, -10, 38, 20, 44, '#e2d3b6'), (372, -8, 34, 20, 66, '#e8d8b8')):
+        M = T(x, y); s.prism(box(0, 0, w, d), 0, h, 'punched', col, uv=True, M=M); s.prism(box(0, 0, w+1.2, d+1.2), h, h+1.4, 'stone', mix(col, '#ffffff', .35), M=M); plant(M, 0, 2, h+1.4, w*.3, d*.3)
+        if not lite:
+            for z in range(7, int(h)-3, 4):
+                for q in (-.34, .34): s.box(w*q, -d/2-.8, z, w*.24, 1.7, .25, 'stone', '#f4eee0', M=M); s.box(w*q, -d/2-1.6, z+.25, w*.24, .1, 1, 'glass', '#a8c4cb', M=M)
+        s.box(0, -d/2-2, 4.4, w*.4, 4.4, .4, 'stone', '#f4eee0', M=M)
+    # ---- the second row
+    for x, y, w, h, c, m in ((-120, 78, 15, 150, '#7f9cab', 'tower'), (86, 74, 15, 158, '#5e7c8d', 'tower'), (166, 80, 14, 146, '#8aa4ae', 'tower'), (-226, 96, 16, 172, '#93abb5', 'tower'), (306, 84, 16, 152, '#ddcfb2', 'punched'), (-310, 100, 15, 138, '#c7b28c', 'punched'), (238, 104, 15, 170, '#7a97a5', 'tower'), (36, 116, 15, 165, '#b9a47e', 'punched'), (420, 96, 15, 120, '#a9b8bd', 'tower'), (-420, 80, 16, 116, '#d6c6a6', 'punched'), (-84, 118, 14, 180, '#6b8899', 'tower')):
+        M = T(x, y, .1*sin(x)); b = lambda z: box(0, 0, w*2, w*1.7, 2); s.prism(b(0), 0, h, m, c, uv=True, M=M); s.prism(box(0, 0, w*1.3, w*1.1), h, h+9, m, c, uv=True, M=M); s.loft([(b(0), h-1), (grow(b(0), .8), h), (b(0), h+1)], 'metal', '#d9dfe0', M=M)
+        if not lite: slabs(M, b, 11.5, h-6, 11.7, .4, .45, mix(c, '#ffffff', .45)); fins(M, b, range(0, 8, 2), 0, h, 1, .2, .4, mix(c, '#ffffff', .45)); plant(M, 0, 0, h+9, 8, 6)
 
 @site
 def corniche(s):
     """Seven-kilometre bay walk with West Bay behind: Doha Tower 238 m, Tornado Tower 195 m, Palm Towers 245 m, Al Bidda Tower 197 m, World Trade Center 241 m (pub)."""
-    s.tess = 30; s.ao = 40; s.flood = 20; s.meta.update(cam=dict(t=[6, 40, 34], d=250, az=-.10, el=.02, min=90, max=620, sh=190, lo=-.13, swing=.75, sc=[0, 190, 0]), water=dict(z=-2, calm=.22), ground='#cfc0a0', birds=14, fog=.0004)
+    s.tess = 30; s.ao = 40; s.flood = 20; s.meta.update(glow='.16,.34,.40', cam=dict(t=[6, 40, 70], d=300, az=-.10, el=.02, min=90, max=620, sh=190, lo=-.13, swing=.75, sc=[0, 190, 0]), water=dict(z=-2, calm=.22), ground='#cfc0a0', birds=14, fog=.0004)
     westbay(s, 10, 330, 1.0)
     s.box(0, 460, -8, 1500, 460, 8, 'stone', '#d6c7a6', top='#cfc3a6'); s.box(0, 236, 0, 1500, 10, .12, 'paving', '#eee3cb'); s.box(0, 252, 0, 1500, 18, .12, 'grass', '#7fa052'); s.box(0, 272, 0, 1500, 20, .12, 'asphalt', '#5a5b5f')
     for i in range(56): s.put('palm', -385+i*14, 247, 0, None, 1.9)
@@ -211,6 +382,41 @@ def corniche(s):
     s.drive((-700, 268, .2), (700, 268, .2), n=16, v=15); s.drive((700, 277, .2), (-700, 277, .2), n=16, v=15); s.walk((-380, 235), (380, 235), n=20, z=.15)
     for b in (('dhow', 22, -28, .25, 16, 1.15), ('dhow', -48, 30, 2.8, 30, 1.1), ('dhow', 92, 60, .1, 36, 1.1), ('dhow', -120, 100, .6, 0, 1.1), ('dhow', -96, 108, .5, 0, 1.1), ('dhow', -146, 90, .7, 0, 1.1), ('yacht', 150, 130, 2.9, 60, 1.3), ('abra', 40, 14, .8, 18, 1.2)): s.boat(*b)
     s.skyline(-520, 420, .5, 500, 26, 30, 120); s.skyline(520, 420, -.5, 500, 26, 30, 110, 'resid', cols=['#e6cfa2', '#dcc8a0', '#eadbbb'])
+    # ---- the promenade: rocks at the waterline, a railing, lamps, benches, hedges, flower beds, kerbs, kiosks and parked cars
+    rn = s.rnd
+    for i in range(110): s.rock(-385+i*7+rn.uniform(-2, 2), 228.6+rn.uniform(-1.4, .6), -2.2, rn.uniform(1.4, 2.6), 'rock', rn.choice(('#b9a98a', '#a89878', '#c6b899')), .7, i, .3, 1)
+    s.box(0, 230.6, .1, 780, .5, .55, 'stone', '#efe6d2'); [s.tube([(-390, 230.7, z), (390, 230.7, z)], .05, 'metal', '#e8ecec', 4) for z in (1.05, 1.5)]
+    for i in range(196): s.tube([(-390+i*4, 230.7, .6), (-390+i*4, 230.7, 1.55)], .06, 'metal', '#e8ecec', 4)
+    s.box(0, 241.6, .1, 780, .5, .3, 'stone', '#e9dfc8'); s.box(0, 261.5, .1, 780, .6, .3, 'stone', '#e9dfc8'); s.box(0, 272.5, .1, 780, 1.6, .5, 'stone', '#e9dfc8'); s.box(0, 283, .1, 780, 2.6, .2, 'paving', '#e6dcc6')
+    for i in range(40):
+        x = -380+i*19.5
+        s.lathe([(.32, 0), (.22, .5), (.11, 1), (.09, 6.4)], 6, 'metal', '#e4e6e4', x, 233.4, .1); s.lathe([(.1, 0), (.42, .35), (.42, .7), (0, 1)], 8, 'bulb', '#fff0cf', x, 233.4, 6.4)
+        if i % 2: s.put('bench', x+6, 235.5, .12, 0); s.lathe([(1.3, 0), (1.5, .8), (1.2, .8)], 10, 'stone', '#eadfc6', x+11, 238.6, .1); s.put('shrub', x+11, 238.6, .7, None, 1.1)
+        else: s.prism(ell(12, 4.6, 1.5), .15, .5, 'grass', ('#b23a52', '#c86a9a', '#d89a3a')[i % 3], M=at(x, 250)); s.prism(ell(12, 5.2, 2), .1, .3, 'stone', '#efe6d2', M=at(x, 250))
+        s.box(x, 257.5, .15, 15, 1.1, 1.0, 'grass', '#4f7a3a')
+        s.tube([(x, 272.5, .4), (x, 272.5, 10.5)], .13, 'metal', '#c9cdcd', 5); [s.tube([(x, 272.5, 10.3), (x, 272.5+q*3, 11)], .09, 'metal', '#c9cdcd', 4) for q in (-1, 1)]; [s.box(x, 272.5+q*3.2, 10.9, .5, 1.1, .16, 'bulb', '#ffd9a0') for q in (-1, 1)]
+    s.drive((-700, 264.5, .2), (700, 264.5, .2), n=12, v=12)
+    for i in range(46): s.box(-385+i*17, 267.3, .14, 5, .18, .02, 'paint', '#f0eee6'); s.box(-385+i*17, 277, .14, 5, .18, .02, 'paint', '#f0eee6')
+    s.scatter('tree', 46, -380, 285, 380, 296, .1, None, 1.3, 2.1); s.scatter('palm', 34, -380, 286, 380, 300, .1, None, 1.5, 2.2); s.scatter('shrub', 60, -380, 244, 380, 256, .1, None, .7, 1.3)
+    for i in range(44): s.put('car', -375+i*17.4+rn.uniform(-3, 3), 288.5, .1, 0, 1, rn.choice(('#f2f2f0', '#d9dbdc', '#2b2e33', '#7a1f2c', '#8f9498')))
+    for x in (-210, -40, 95, 250): s.box(x, 254, .1, 7, 4, 3, 'plaster', '#f0e4cc'); s.box(x, 253.4, 3.1, 9, 6.4, .3, 'wood', '#a87a4c'); s.box(x, 251.9, 1.1, 5, .2, 1.4, 'bulb', '#ffcf8a'); s.put('umbrella', x+8, 252, .1); s.put('umbrella', x-8, 252, .1)
+    for i in range(9): s.flag(-160+i*40, 243.4, .1, 11)
+    s.walk((380, 238.5), (-380, 238.5), n=22, z=.15); s.walk((-60, 233), (60, 233), n=8, z=.15)
+    # ---- the dhow harbour on the near side of the bay, with the open oyster and its pearl
+    C = [(-214, 60), (-168, 66), (-158, 84), (-160, 128), (-176, 142), (-214, 146)]; s.prism(C, -7, 0, 'stone', '#d8c8a4', tmat='paving', top='#e8dcc2'); s.loft([(C, .05), ([(x*.997-.6, y) for x, y in C], .6)], 'stone', '#efe6d2')
+    s.box(-143, 104, -.9, 34, 3.2, .35, 'wood', '#9a744c'); [s.tube([(-158+i*6, 104+q*1.5, -5), (-158+i*6, 104+q*1.5, .5)], .22, 'wood', '#7d5a38', 6) for i in range(6) for q in (-1, 1)]
+    O = at(-184, 100, .1, -.5); s.lathe([(11, 0), (11, .7), (10.3, .7), (10.3, .4)], 28, 'stone', '#e9dfc8', M=O); s.prism(ell(28, 10.3), .3, .45, 'glass', '#5fb0bf', M=O)
+    def shell(tilt, up):
+        """a ribbed scallop, hinge at the back; two skins that face away from each other, closed by a rim"""
+        m = 56; A = 9; X = O @ Matrix.Translation((0, 3.0, 1.5)) @ Matrix.Rotation(tilt, 4, 'X'); top = []; bot = []
+        for a in range(A+1):
+            t = a/A
+            for i in range(m+1): q = i/m*pi; rib = cos(i/m*TAU*11); r = t*7.2*(1+.022*rib); z = up*(1.9*t**2.2)+.16*t*rib*sin(q)**.3; x, y = r*cos(q), -r*(.12+.88*sin(q)); top.append((x, y, z+.16)); bot.append((x, y, z-.16))
+        w = m+1; f = [(a*w+i, a*w+i+1, (a+1)*w+i+1, (a+1)*w+i) for a in range(A) for i in range(m)]; k = next(q for q in f if q[0] > A*w//2); n = (Vector(top[k[1]])-Vector(top[k[0]])).cross(Vector(top[k[3]])-Vector(top[k[0]])).z
+        f = f if n > 0 else [q[::-1] for q in f]; g = [q[::-1] for q in f]; inn, out = '#fbf3e6', '#d8c7a6'
+        s.mesh(top, f, 'paint', inn if up > 0 else out, M=X); s.mesh(bot, g, 'paint', out if up > 0 else inn, M=X); s.tube([((top[A*w+i][0]), top[A*w+i][1], top[A*w+i][2]-.16) for i in range(w)], .22, 'paint', '#efe4cd', 6, M=X)
+    shell(.0, 1); shell(-1.0, -1); s.lathe([(1.5*sin(i/12*pi), 1.5-1.5*cos(i/12*pi)) for i in range(13)], 24, 'paint', '#fdf9f3', 0, -.6, 1.75, M=O)
+    s.light(-184, 97, 3, 7, '#fff0d0'); s.meta['fountains'].append([-184, 100, .6, 2.2, 4, 40]); [s.put('palm', x, y, 0, None, 1.3) for x, y in ((-206, 74), (-206, 96), (-206, 118), (-196, 134), (-176, 74))]; [s.lamp(x, y) for x, y in ((-168, 78), (-168, 122), (-196, 86))]; [s.put('bench', -170, y, 0, pi/2) for y in (90, 112)]; s.walk((-172, 72), (-170, 130), (-200, 138), (-200, 70), n=7, z=.05)
 
 @site
 def aspire(s):

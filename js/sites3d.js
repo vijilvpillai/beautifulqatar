@@ -67,21 +67,21 @@ async function tex(name){if(texC[name])return texC[name];if(!texImg){await scrip
 const MOVE={palm:'sway',tree:'sway',mangrove:'sway',camel:'legs',rider:'legs',gull:'flap'};
 async function material(name,kind,meta){const [ro,me,ns,env]=MAT[name],t=await tex(name),m=new T.MeshStandardMaterial({roughness:ro,metalness:me,envMapIntensity:env,vertexColors:true});
  if(name==='bulb'){m.emissive.set('#fff')}if(t){m.map=t[0];if(LIT[name]){m.emissive.set('#fff');m.emissiveMap=t[1]}else if(TIER){m.normalMap=t[1];m.normalScale.set(ns,ns)}}
- if(kind==='palm'||kind==='tree'||kind==='shrub'||kind==='mangrove'||kind==='gull')m.side=T.DoubleSide;
+ if(LIT[name])m.extensions={derivatives:true};if(kind==='palm'||kind==='tree'||kind==='shrub'||kind==='mangrove'||kind==='gull')m.side=T.DoubleSide;
  m.onBeforeCompile=s=>{s.uniforms.uN=G.night;s.uniforms.uT=G.time;s.uniforms.uG=G.glow;const mv=MOVE[kind];
   s.vertexShader='uniform float uT;\n'+s.vertexShader;
   if(mv){const at='vec4 ip=vec4(0.);\n#ifdef USE_INSTANCING\nip=instanceMatrix[3];\n#endif\n';s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+at+(mv==='sway'?'float q=uT*1.3+ip.x*.21+ip.z*.17;transformed.x+=color.a*(sin(q)*.16+sin(q*2.7)*.05);transformed.z+=color.a*cos(q*.8)*.12;transformed.y+=color.a*sin(q*1.9+position.x)*.07;':
    mv==='legs'?'if(color.a>.1){float q=sin(uT*5.2+ip.x*.9+ip.z*.7+(color.a>.5?0.:3.14))*.42*max(0.,1.25-position.y)/1.25;transformed.x+=q;transformed.y+=abs(q)*.12;}else transformed.y+=sin(uT*10.4+ip.x)*.02;':'transformed.y+=color.a*sin(uT*7.+ip.w+ip.x)*.55;'))}
   // colours are stored in sRGB with the baked shade already in them; alpha is the share of evening floodlight
-  s.fragmentShader='uniform float uN;uniform vec3 uG;\n'+s.fragmentShader.replace('#include <color_fragment>','vec3 tint=pow(vColor.rgb,vec3(2.2));diffuseColor.rgb*=tint'+(/sand|paving|rock/.test(name)?'*.80':'')+';')
+  s.fragmentShader='uniform float uN;uniform vec3 uG;float wh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\n'+s.fragmentShader.replace('#include <color_fragment>','vec3 tint=pow(vColor.rgb,vec3(2.2));diffuseColor.rgb*=tint'+(/sand|paving|rock/.test(name)?'*.80':'')+';')
    .replace('#include <map_fragment>',t?(LIT[name]?'diffuseColor.rgb*=texture2D(map,vUv).r*'+(name==='tri'?'2.7':'2.')+';':'diffuseColor.rgb*=texture2D(map,vUv).r*2.*(.72+.56*texture2D(map,vUv*.117+.37).r);'):'')
-   .replace('#include <emissivemap_fragment>',LIT[name]?'float lt=texture2D(emissiveMap,vUv).r;totalEmissiveRadiance=lt*uN*vec3(1.,.72,.40)*'+(name==='tri'?'.7':'.72')+'*(.12+1.1*smoothstep(.10,.34,texture2D(emissiveMap,vUv*.063+.31).r))+diffuseColor.rgb*uG*vColor.a*uN*'+(name==='tri'?'1.4':'.5')+';':
+   .replace('#include <emissivemap_fragment>',LIT[name]?'float lt=texture2D(emissiveMap,vUv).r;totalEmissiveRadiance=vec3(0.);'+(name==='tri'?'vec3 wl=vec3(1.,.72,.40)*.8;'+(meta&&meta.glow?'totalEmissiveRadiance+=tint*vec3('+meta.glow+')*uN*(.7+texture2D(map,vUv).r);':''):'vec2 wc=vUv*'+(name==='tower'?'12.':'6.')+',wi=floor(wc);float wd=max(fwidth(wc.x),fwidth(wc.y)),wa=wh(wi),wb=wh(vec2(floor(wi.x/6.)+31.,wi.y)),wo=mix(step(.93-.62*wb*wb,wa)*(.45+.55*wh(wi+7.)),.18,smoothstep(.45,1.1,wd));vec3 wl=mix(vec3(1.,.70,.38),vec3(.86,.93,1.),step(.62,wb)*.75)*wo*1.05;')+'totalEmissiveRadiance+=lt*uN*wl+diffuseColor.rgb*uG*vColor.a*uN*'+(name==='tri'?'1.4':'.5')+';':
     name==='bulb'?'totalEmissiveRadiance=tint*(.12+uN*2.4);':name==='screen'?'totalEmissiveRadiance=tint*1.1;':name==='glass'?'totalEmissiveRadiance=vec3(1.,.66,.34)*uN*.34;':name==='prop'?(kind==='lamp'?'totalEmissiveRadiance=tint*step(.75,vColor.r)*uN*3.;':/car|suv|tram/.test(kind)?'totalEmissiveRadiance=tint*step(.78,vColor.r)*step(.02,vColor.r-vColor.b)*vColor.a*uN*2.5;':kind==='yacht'||kind==='dhow'?'totalEmissiveRadiance=diffuseColor.rgb*uG*uN*.3;':'totalEmissiveRadiance=diffuseColor.rgb*uG*uN*.10;'):'totalEmissiveRadiance=diffuseColor.rgb*uG*vColor.a*uN*2.3;')
    .replace('#include <alphatest_fragment>','diffuseColor.a=1.;')};
- m.customProgramCacheKey=()=>name+'|'+(MOVE[kind]||'')+'|'+(/car|suv|tram/.test(kind)?'v':/yacht|dhow/.test(kind)?'b':kind==='lamp'?'l':'');return m}
+ m.customProgramCacheKey=()=>name+'|'+(meta&&meta.glow||'')+'|'+(MOVE[kind]||'')+'|'+(/car|suv|tram/.test(kind)?'v':/yacht|dhow/.test(kind)?'b':kind==='lamp'?'l':'');return m}
 
 /* ---------- the stage ---------- */
-let R=null,canvas,host=null,cur=null,seq=0,raf=0,last=0,acc=0,dprK=1,slow=0,frames=0,hour=17,envT=null,pm=null,rt=null,paused=false,vis=true,onstate=()=>{},inline=false;
+let R=null,canvas,host=null,cur=null,seq=0,raf=0,last=0,acc=0,dprK=1,slow=0,undo=null,frames=0,hour=17,envT=null,pm=null,rt=null,paused=false,vis=true,onstate=()=>{},inline=false;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.5,6000),mcam=new T.PerspectiveCamera(),sunL=new T.DirectionalLight('#fff',3),hemi=new T.HemisphereLight('#fff','#d8c3a0',.5),skyU={top:{value:new T.Color},hor:{value:new T.Color},sun:{value:new T.Vector3(0,1,0)},sunC:{value:new T.Color},night:G.night,time:G.time,nz:{value:noiseTex}};
 const sky=new T.Mesh(new T.IcosahedronGeometry(1,3),new T.ShaderMaterial({uniforms:skyU,vertexShader:SKYV,fragmentShader:SKYF,side:T.BackSide,depthWrite:false}));sky.frustumCulled=false;sky.renderOrder=5;
 const envSc=new T.Scene();envSc.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({uniforms:Object.assign({gr:{value:new T.Color}},skyU),side:T.BackSide,vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 d;uniform vec3 gr;${SKY}void main(){vec3 n=normalize(d);vec3 c=n.y>0.?skyc(n,.6):mix(hor,gr,smoothstep(0.,-.15,n.y));gl_FragColor=vec4(c,1.);
@@ -105,7 +105,7 @@ function flagTex(){const c=document.createElement('canvas');c.width=220;c.height
 
 async function load(id){const my=++seq;onstate('loading',id);await script(id);await script('props');await script('tex');if(my!==seq)return false;if(!R&&!boot())throw Error('no webgl');
  const m=unpack(id);delete scripts[id];const g=new T.Group(),up=[];const upd=f=>up.push(f);
- for(const [name,geo] of m.geo){const me=new T.Mesh(geo,await material(name,''));me.castShadow=!/sand|paving|asphalt|grass|bulb/.test(name)||(m.relief&&name==='sand');me.receiveShadow=name!=='bulb'&&name!=='glass';g.add(me)}
+ for(const [name,geo] of m.geo){const me=new T.Mesh(geo,await material(name,'',m));me.castShadow=!/sand|paving|asphalt|grass|bulb/.test(name)||(m.relief&&name==='sand');me.receiveShadow=name!=='bulb'&&name!=='glass';g.add(me)}
  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;const SOFT=/palm|tree|shrub|mangrove|umbrella|car|suv|bench/;
  for(const k in m.inst){let L=m.inst[k];if(SOFT.test(k)&&Q.share<1&&L.length>10)L=L.filter((_,i)=>i*Q.share%1<Q.share);const paint=/car|suv/.test(k),im=await prop(k,L.length,k==='guest'?()=>TOPS[rnd()*TOPS.length|0]:L.some(a=>a[5])?i=>L[i][5]||'#fff':paint?()=>PAINT[rnd()*PAINT.length|0]:null);L.forEach((a,i)=>place(im,i,a[0],a[2],-a[1],a[3],a[4]));im.castShadow=!/lamp|shrub/.test(k)||TIER>1;im.receiveShadow=true;g.add(im)}
  // people, cars and camels on their paths
@@ -141,7 +141,7 @@ function light(now){if(!cur)return;const m=cur.m,h=clamp(hour,4.6,23.5);let i=1;
  sc.fog.color.copy(skyU.hor.value).multiplyScalar(.96);const fd=(m.fog||.00055);sc.fog.density=m.indoor?.0005:fd;if(m.w)m.w.material.uniforms.fogD.value=fd;sky.material.uniforms=skyU;
  R.shadowMap.needsUpdate=true;R.toneMappingExposure=m.indoor?.8:.76+.42*G.night.value;const envE=a[5]+(b[5]-a[5])*k;
  const n=performance.now();if(now||n-envAt>220){envAt=n;envM.uniforms.gr.value.set(m.ground).convertSRGBToLinear().multiplyScalar((m.indoor?.5:.12+.10*st)*(1-.75*(m.indoor?0:G.night.value)));const old=envT;const tm=R.toneMapping;envT=pm.fromScene(envSc,.02,.1,100);R.toneMapping=tm;sc.environment=envT.texture;if(old)old.dispose();lh=hour}
- hemi.intensity=m.indoor?.75:.62*envE*(1-.62*G.night.value);hemi.color.copy(skyU.hor.value).lerp(Cc.set('#fff'),.45);hemi.groundColor.set(m.ground).convertSRGBToLinear()}
+ hemi.intensity=m.indoor?.75:.62*envE*(1-.62*G.night.value);hemi.color.copy(skyU.hor.value).lerp(Cc.set('#fff'),.45);hemi.groundColor.set(m.ground).convertSRGBToLinear().multiplyScalar(m.bounce||1)}
 
 /* ---------- camera ---------- */
 let view={az:0,el:.3,d:100,tx:0,ty:0,tz:0},goal=Object.assign({},view),idle=9;const pts=new Map;let pinch=0;
@@ -154,13 +154,15 @@ function bind(c){c.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.cli
 const aspect=()=>host?host.clientWidth/Math.max(1,host.clientHeight):1;
 function size(){if(!R||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;const px=Math.min(devicePixelRatio||1,Q.dpr)*dprK;R.setPixelRatio(px);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?50:40;cam.updateProjectionMatrix();const s=h*px/(2*Math.tan(cam.fov*Math.PI/360));for(const k of ['pt','fp'])if(cam.userData[k])cam.userData[k].material.uniforms.px.value=s;wake()}
 const CP=new T.Plane(new T.Vector3(0,1,0),0);
-function mirror(){const w=cur.m.w;if(!w||!Q.mirror)return;if(!rt)rt=new T.WebGLRenderTarget(Q.mirror,Q.mirror,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:T.HalfFloatType});const y=w.position.y;
+function mirror(){const w=cur.m.w;if(!w||!Q.mirror||cur.m.water.far)return;if(!rt)rt=new T.WebGLRenderTarget(Q.mirror,Q.mirror,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:T.HalfFloatType});const y=w.position.y;
  mcam.copy(cam,false);mcam.position.y=2*y-cam.position.y;const t=V.set(cam.userData.t.x,2*y-cam.userData.t.y,cam.userData.t.z);mcam.up.set(0,1,0);mcam.lookAt(t);mcam.updateMatrixWorld();mcam.projectionMatrix.copy(cam.projectionMatrix);CP.constant=-y+.05;
  const tm=R.toneMapping,en=R.outputEncoding;w.visible=false;R.toneMapping=T.NoToneMapping;R.clippingPlanes=[CP];R.setRenderTarget(rt);R.clear();R.render(sc,mcam);R.setRenderTarget(null);R.clippingPlanes=[];R.toneMapping=tm;w.visible=true;const u=w.material.uniforms;u.mir.value=1;u.refl.value=rt.texture}
 function tick(n){raf=0;if(!cur||!R||paused||!vis||document.hidden)return;raf=requestAnimationFrame(tick);
  const el=n-last;if(Q.fps<60&&el<1000/Q.fps-4)return;const dt=Math.min(.06,el/1000||.016);last=n;
- // too slow for this device: fewer pixels first, then no mirror, then a smaller shadow map
- if(el<400&&el>0){acc+=el;frames++;if(frames>=40){const ms=acc/frames,lim2=1000/Q.fps*1.45;frames=acc=0;if(ms>lim2&&slow<6){slow++;if(Q.mirror&&slow>1){Q.mirror=0;if(cur.m.w)cur.m.w.material.uniforms.mir.value=0}else{dprK=Math.max(.55,dprK*.82);size()}}}}
+ // too slow for this device: first no mirror, then fewer pixels, step by step. If a step brings nothing, the display is the limit (many run at 30), so it is undone and quality stays
+ if(el<400&&el>0){acc+=el;frames++;if(frames>=40){const ms=acc/frames,lim2=1000/Q.fps*1.45;frames=acc=0;
+  if(undo){const u=undo;undo=null;if(ms>u.ms*.9){u.back();slow=9}}
+  if(ms>lim2&&slow<6){slow++;const m0=Q.mirror,d0=dprK,put=(m,d)=>{Q.mirror=m;dprK=d;if(!m&&cur&&cur.m.w)cur.m.w.material.uniforms.mir.value=0;size()};undo={ms,back:()=>put(m0,d0)};if(m0&&cur.m.w&&!cur.m.water.far)put(0,d0);else put(m0,Math.max(.55,dprK*.8))}}}
  step(dt)}
 function step(dt){const m=cur.m,c=m.cam;if(!still)G.time.value+=dt;idle+=dt;
  if(idle>2.5&&!still){if(m.spin)cur.g.rotation.y+=dt*m.spin*Math.min(1,(idle-2.5));else if(c.swing)goal.az=c.az+Math.sin(G.time.value*.12)*c.swing*.55*Math.min(1,(idle-2.5)/6)+(goal.az-c.az)*Math.max(0,1-(idle-2.5)/6);else goal.az+=dt*.05*Math.min(1,(idle-2.5)/2)}

@@ -61,12 +61,29 @@ def hull(s, st, col, col2, deck, z0=-.6):
     s.loft(A, 'prop', [col2, col, col, col, col, col, col2]*len(st) if False else col, close=False); s.loft([[(x, -b*1.03, h-.32), (x, -b*1.03, h+.06)] for x, b, h in st], 'prop', col2, close=False); s.loft([[(x, b*1.03, h+.06), (x, b*1.03, h-.32)] for x, b, h in st], 'prop', col2, close=False)
     s.loft([[(x, b*.97, h-.45), (x, -b*.97, h-.45)] for x, b, h in st], 'prop', deck, close=False); x, b, h = st[0]; s.poly(A[0][::-1], 'prop', col); s.loft([[(x, -b*.97, h), (x, -b*.97, h-.5)] for x, b, h in st], 'prop', col, close=False); s.loft([[(x, b*.97, h-.5), (x, b*.97, h)] for x, b, h in st], 'prop', col, close=False)
 def dhow(s):
-    st = [(-8.6, 1.9, 4.3), (-7.4, 2.35, 3.7), (-4, 2.7, 2.6), (0, 2.75, 2.05), (4, 2.3, 2.3), (7, 1.2, 3.1), (9.6, .12, 4.5)]; hull(s, st, '#6b3f22', '#a8763f', '#a98456')
-    s.tube([(9.3, 0, 4), (11, 0, 5.4)], .16, 'prop', '#7a4a28', 6, .09); s.box(-6, 0, 3, 3.4, 3.6, 1.9, 'prop', '#8a5a30'); s.box(-6, 0, 4.9, 4.2, 4.3, .14, 'prop', '#c79a62')
-    for x in (-3.5, 0, 3.2):
-        for k in (-1, 1): s.tube([(x, k*2.1, 1.9), (x, k*2.1, 4.1)], .06, 'prop', '#7a4a28', 5)
-    s.box(-.2, 0, 4.1, 8.2, 4.7, .1, 'prop', '#ece3cf'); s.tube([(1.2, 0, 1.6), (2, 0, 12)], .17, 'prop', '#7a4a28', 6, .08); s.tube([(5.5, .2, 5.2), (-1.8, .2, 12.6)], .1, 'prop', '#8a5a30', 5, .05)
-    for i in range(7): s.box(-6+(i-3)*.5, -1.83, 3.7, .3, .04, .7, 'prop', '#23160d'); s.box(-6+(i-3)*.5, 1.83, 3.7, .3, .04, .7, 'prop', '#23160d')
+    """a Doha passenger dhow: planked teak hull with a white rubbing strake, carved high stern, railings, a long shade roof, wheelhouse, mast with a furled lateen yard, stays, lights and the flag"""
+    st = [(-8.6, 1.9, 4.3), (-7.4, 2.35, 3.7), (-5.8, 2.6, 3.05), (-4, 2.7, 2.6), (0, 2.75, 2.05), (4, 2.3, 2.3), (7, 1.2, 3.1), (9.6, .12, 4.5)]; hull(s, st, '#3d2214', '#a8763f', '#b08d5e')
+    T = lambda p, r, c, n=4, r1=None: s.tube(p, r, 'prop', c, n, r1)
+    for k in (-1, 1):
+        T([(x, k*(w+.05), z-.18) for x, w, z in st], .10, '#efe6d2'); T([(x, k*(w*.985+.03), z-.62) for x, w, z in st], .07, '#8a5a30', 3); T([(x, k*(w*.95+.02), z-1.05) for x, w, z in st[1:-1]], .06, '#3f2413', 3)
+        T([(x, k*w*.96, z+.62) for x, w, z in st[1:-1]], .055, '#8a5a30'); T([(x, k*w*.96, z+.34) for x, w, z in st[1:-1]], .03, '#8a5a30', 3)
+        for i in range(22):
+            x = -7.2+i*.65; w = lerp([(a, b) for a, b, c in st], x)*.96; z = lerp([(a, c) for a, b, c in st], x); T([(x, k*w, z), (x, k*w, z+.62)], .035, '#9c6b3a', 3)
+        for x in (-3.4, -1.3, .8, 2.9): T([(x, k*2.05, 1.9), (x, k*2.05, 4.35)], .06, '#7a4a28', 5); T([(x, k*2.05, 3.8), (x+.45, k*2.05, 4.3)], .035, '#7a4a28', 3); T([(x, k*2.05, 3.8), (x-.45, k*2.05, 4.3)], .035, '#7a4a28', 3)
+        s.box(-.2, k*1.35, 2.0, 6, .5, .45, 'prop', '#a83a3a')
+        for x in (-2.4, 1.6): s.lathe([(.0, 0), (.24, .1), (.28, .45), (.24, .8), (0, .9)], 6, 'prop', '#23262a', x, k*2.95, .85)
+        T([(1.9, 0, 11.4), (-2.6, k*2.5, 2.7)], .02, '#d8cdb4', 3); T([(1.9, 0, 11.4), (4.2, k*2.1, 2.7)], .02, '#d8cdb4', 3)
+        for i in range(6): s.box(-6+(i-2.5)*.55, k*1.83, 3.85, .36, .05, .72, 'prop', '#1c2328'); s.box(-6+(i-2.5)*.55, k*1.85, 3.76, .44, .05, .07, 'prop', '#e8d8b4')
+        s.box(-.2, k*2.42, 4.27, 8.6, .08, .22, 'prop', '#8a5a30')
+        for i in range(9): s.box(-4.1+i*.98, k*2.47, 4.16, .1, .06, .1, 'prop', '#ffe2a0')
+    T([(9.3, 0, 4), (11.3, 0, 5.7)], .17, '#7a4a28', 6, .08); s.lathe([(.12, 0), (.2, .16), (0, .4)], 6, 'prop', '#d8a84a', 11.3, 0, 5.6)
+    s.box(-6, 0, 3, 3.6, 3.6, 1.95, 'prop', '#8a5a30'); s.box(-6, 0, 4.95, 4.4, 4.3, .14, 'prop', '#c79a62'); s.box(-6, 0, 5.09, 4, 3.9, .05, 'prop', '#e6dcc6'); s.box(-4.16, 0, 3, .06, .8, 1.6, 'prop', '#4a2c17'); [s.box(-4.16, q, 3.9, .06, .7, .6, 'prop', '#1c2328') for q in (-1.15, 1.15)]
+    s.box(-8.55, 0, 3.6, .14, 3.2, .9, 'prop', '#a8763f'); [s.lathe([(.0, 0), (.22, .05), (0, .1)], 6, 'prop', '#e0b45a', -8.7, q, 4.0) for q in (-1, 0, 1)]
+    s.box(-.2, 0, 4.36, 8.8, 4.9, .08, 'prop', '#ece3cf'); [s.box(-4.2+i*1.0, 0, 4.29, .08, 4.8, .08, 'prop', '#9c6b3a') for i in range(9)]; [s.box(x, 0, 4.45, .05, 4.9, .04, 'prop', '#cfc3a6') for x in (-3, -1.6, -.2, 1.2, 2.6)]
+    T([(1.2, 0, 1.6), (2, 0, 12)], .17, '#7a4a28', 6, .08); T([(5.5, .2, 5.4), (-1.8, .2, 12.6)], .1, '#8a5a30', 5, .05); T([(5.2, .2, 5.9), (-1.4, .2, 12.4)], .17, '#efe6d2', 5, .08); T([(2, 0, 11.8), (10.9, 0, 5.4)], .02, '#d8cdb4', 3); T([(2, 0, 11.8), (-8.2, 0, 5.2)], .02, '#d8cdb4', 3)
+    for i in range(9): u = (i+.5)/9; s.box(2+8.9*u, 0, 11.7-6.4*u-.12, .1, .1, .12, 'prop', '#ffe2a0')
+    s.box(6.2, 0, 2.9, 1, .9, .5, 'prop', '#7a4a28'); s.lathe([(.35, 0), (.35, .12), (.2, .14)], 8, 'prop', '#cdb98a', 5, .6, 2.6); T([(-8.2, 0, 4.4), (-8.7, 0, 7.4)], .04, '#d8d8d8', 4)
+    f = [(-8.65-i*.3, .12*sin(i*1.5), 7.3-.02*i) for i in range(7)]; s.loft([[(x, y, z-.95) for x, y, z in f], f], 'prop', '#7a1630', close=False); s.loft([f, [(x, y, z-.95) for x, y, z in f]], 'prop', '#7a1630', close=False); g = [(-8.63, 0), (-8.63-.5, .06)]; [s.box(-8.8, 0, 6.36, .34, .26*q, .92, 'prop', '#f6f2ea') for q in (.4,)]
 def yacht(s):
     st = [(-8, 2, 1.7), (-5, 2.2, 1.75), (0, 2.25, 1.9), (4, 1.8, 2.15), (6.6, .95, 2.4), (8.4, .05, 2.6)]; hull(s, st, '#f7f7f5', '#ffffff', '#c9a877')
     body(s, [(-4.6, 1.7, 1.6, 1.5, 2.9), (1.5, 1.6, 1.45, 1.6, 3), (4.4, .95, .7, 1.8, 2.1)], '#1d2a33'); body(s, [(-5.6, 1.85, 1.8, 2.95, 3.12), (1.2, 1.65, 1.5, 3, 3.15)], '#ffffff'); body(s, [(-3.2, 1.2, 1.15, 3.1, 3.9), (.2, 1.1, .9, 3.1, 3.8)], '#26343d'); body(s, [(-4, 1.35, 1.3, 3.95, 4.1), (.1, 1.15, 1, 3.85, 4)], '#ffffff'); s.tube([(-2.5, 0, 4), (-3, 0, 5.4)], .06, 'prop', '#dddddd', 4)
@@ -98,22 +115,12 @@ def tram(s):
     s.loft([R(-10, .75)[::-1], R(-9.2)[::-1], R(9.2)[::-1], R(10, .75)[::-1]], 'prop', '#b5402a'); s.poly(R(10, .75), 'prop', '#1b242b'); s.poly(R(-10, .75)[::-1], 'prop', '#1b242b')
     for k in (-1, 1): [s.box(x, k*1.2, 1.35, 2.6, .12, 1.3, 'prop', '#fff0c8') for x in (-7.4, -4.4, -1.4, 1.6, 4.6, 7.4)]
     s.box(0, 0, .02, 16, 1.8, .4, 'prop', '#222222')
-def jet(s):
-    """a widebody, 66 m long"""
-    R = lambda x, r, z: [(x, cos(q)*r, z+sin(q)*r) for q in (i/14*TAU for i in range(14))][::-1]
-    s.loft([R(-33, .3, 6.9), R(-24, 1.8, 6.1), R(-13, 2.95, 5.4), R(20, 2.95, 5.4), R(27, 2.5, 5.2), R(30.5, 1.6, 4.9), R(32.6, .3, 4.6)], 'prop', '#e9e9ea')
-    for k in (-1, 1):
-        w = [(9, k*2.4, 4.4), (-1, k*2.4, 4.4), (-10.5, k*31, 7), (-8.4, k*32, 7.4), (-2.5, k*20, 6)]; f = (0, 1, 2, 3, 4); s.mesh(w, [f[::-1] if k > 0 else f], 'prop', '#c9ccd0'); s.mesh([(a, b, c-.35) for a, b, c in w], [f if k > 0 else f[::-1]], 'prop', '#aab0b5')
-        s.tube([(6.5, k*10, 3.1), (4, k*10, 3.1), (0, k*10, 3.4)], 1.65, 'prop', '#d9dadc', 12, 1.1, cap=True); s.box(1, k*10, 4.2, 5, .5, 1.2, 'prop', '#c9ccd0'); t = [(-27, k*.8, 6.8), (-31, k*.8, 6.8), (-33.4, k*10, 7.6), (-31.6, k*10, 7.6)]; f = (0, 1, 2, 3); s.mesh(t, [f[::-1] if k > 0 else f], 'prop', '#c9ccd0'); s.mesh(t, [f if k > 0 else f[::-1]], 'prop', '#b0b4b8')
-        s.box(1, k*2.93, 5.7, 44, .12, .42, 'prop', '#2b3640'); s.tube([(1, k*3.4, 0), (1, k*3.4, 3.4)], .55, 'prop', '#222222', 8, .3)
-        t = [(-22.5, k*.18, 7.9), (-31.8, k*.18, 7), (-34.5, k*.18, 17), (-31, k*.18, 17)]; s.mesh(t, [f if k > 0 else f[::-1]], 'prop', '#6d1734')
-    s.box(29.6, 0, 5.9, 1.4, 2.6, .7, 'prop', '#1c242b', taper=.8); s.tube([(26, 0, 0), (26, 0, 3)], .4, 'prop', '#222222', 8)
 hang = lambda lo, k=.12: (lambda p: np.clip((np.hypot(p[:, 0], p[:, 1]) - .3) * .25, 0, 1) * (p[:, 2] > lo) + .0)
 def legs(p): return np.where((p[:, 2] < 1.25) & ~((p[:, 0] > .80) & (p[:, 2] > .95)), np.where((p[:, 0] > 0) == (p[:, 1] > 0), .75, .25), 0) + 0.0
 LIST = dict(palm=(palm, hang(6)), tree=(tree, hang(2)), shrub=(shrub, None), mangrove=(mangrove, hang(1)), man=(person(W, W), None), woman=(person('#1a1a1d', '#1a1a1d', skin='#c69a78'), None), guest=(person('#ffffff', '#4a2f1e' if False else None, 'x'), None),
-    dhow=(dhow, None), yacht=(yacht, None), abra=(abra, None), lamp=(lamp, None), umbrella=(umbrella, None), bench=(bench, None), gull=(gull, lambda p: np.clip(np.abs(p[:, 1])-.05, 0, 1)), flamingo=(flamingo, None), turtle=(turtle, None), tram=(tram, None), jet=(jet, None))
+    dhow=(dhow, None), yacht=(yacht, None), abra=(abra, None), lamp=(lamp, None), umbrella=(umbrella, None), bench=(bench, None), gull=(gull, lambda p: np.clip(np.abs(p[:, 1])-.05, 0, 1)), flamingo=(flamingo, None), turtle=(turtle, None), tram=(tram, None))
 lamps = lambda p: ((np.abs(p[:, 0]) > 2.24) & (np.abs(p[:, 1]) > .36) & (p[:, 2] > .5) & (p[:, 2] < 1.2)) + 0.0  # only these parts may shine at night, whatever the paint
-LIST.update(suv=(movers.suv, lamps), car=(movers.car, lamps), tram=(tram, lambda p: np.ones(len(p))), camel=(movers.camel, legs), rider=(movers.rider, legs))
+LIST.update(suv=(movers.suv, lamps), car=(movers.car, lamps), suv_=(movers.far(movers.suv, .24), lamps), car_=(movers.far(movers.car, .24), lamps), tram=(tram, lambda p: np.ones(len(p))), jet=(movers.airliner, None), camel=(movers.camel, legs), rider=(movers.rider, legs))
 def build(out):
     for k, (f, w) in LIST.items(): P('p_'+k, f, w, ao=1.2 if k in ('man', 'woman', 'guest') else 3).finish(out)
     js = '// Props made by blender/props.py\n'

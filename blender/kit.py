@@ -10,7 +10,7 @@ sin, cos, pi = math.sin, math.cos, math.pi
 # name: metres covered by one texture tile (0 = no texture), share of the evening floodlight it catches
 MATS = dict(plaster=(4, 1), stone=(3.2, 1), concrete=(5, .8), sand=(7, 0), rock=(9, .25), paving=(2.4, .12), asphalt=(4, .06), grass=(4, .05),
             wood=(2, .6), metal=(4, .5), tile=(2, .3), fabric=(3, .8), corten=(5, .5), tower=(36, .0), punched=(21, .15), tri=(1, .35), paint=(0, .6),
-            gold=(0, .8), glass=(0, 0), bulb=(0, 0), leaf=(0, .15), prop=(0, 0), screen=(0, 0))
+            gold=(0, .3), glass=(0, 0), bulb=(0, 0), leaf=(0, .15), prop=(0, 0), screen=(0, 0))
 
 def rgb(h):
     if not isinstance(h, str): return h
@@ -45,14 +45,14 @@ def at(x=0, y=0, z=0, rot=0, scale=1): return Matrix.Translation((x, y, z)) @ Ma
 
 class Site:
     def __init__(s, id, **meta):
-        s.id = id; s.V = []; s.F = []; s.M = Matrix(); s.rnd = random.Random(id)
+        s.id = id; s.V = []; s.F = []; s.G = []; s.M = Matrix(); s.rnd = random.Random(id)
         s.tess = 8; s.ao = 14; s.flood = 14; s.aomin = .28
         s.meta = dict(inst={}, walk=[], drive=[], boats=[], lights=[], fountains=[], flags=[], birds=0, water=None, ground='#d9c39a'); s.meta.update(meta)
     # ---- raw input
     def mesh(s, verts, faces, mat, col, uv=None, M=None):
         """uv: one (u,v) in metres per vertex, or None for box projection"""
         T = s.M @ M if M is not None else s.M; o = len(s.V); s.V += [tuple(T @ Vector(v)) for v in verts]
-        flip = T.determinant() < 0; per = isinstance(col, list); c = None if per else rgb(col)
+        s.G += [len(s.F)]; flip = T.determinant() < 0; per = isinstance(col, list); c = None if per else rgb(col)
         for f in faces:
             f = list(f); f = f[::-1] if flip else f
             s.F.append(([o + i for i in f], mat, [rgb(col[i]) for i in f] if per else c, [uv[i] for i in f] if uv else None))
@@ -217,14 +217,54 @@ class Site:
             else:
                 s.prism(q, 0, H*.82, m, c, M=M, uv=True); s.prism([(a*.72, b*.72) for a, b in q], H*.82, H, m, c, M=M, uv=True, scale=.9 if k < .8 else .3)
             if k > .85: s.tube([(x, y, z+H), (x, y, z+H*1.13)], .8, 'metal', '#dddddd', 4, .2)
+    # ---- no two surfaces in one plane
+    def unstack(s, gap=None):
+        """Faces of different parts that lie in the same plane and overlap make the picture flicker, because the graphics card cannot tell which is in front.
+        The later part is moved out a little, whole vertices at a time so that nothing cracks. Returns how many faces were moved"""
+        gap = gap or max(.012, s.meta.get('cam', {}).get('d', 40)*.00022); part = np.zeros(len(s.F), np.int32); part[[g for g in s.G if g < len(s.F)]] = 1; part = np.cumsum(part); planes = {}
+        for i, (idx, *_ ) in enumerate(s.F):
+            P = [Vector(s.V[k]) for k in idx]; n = Vector()
+            for a, b in zip(P, P[1:]+P[:1]): n += a.cross(b)
+            if n.length < 1e-3: continue
+            n.normalize(); c = sum(P, Vector())/len(P); d = n.dot(c); ax = max(range(3), key=lambda k: abs(n[k])); u, v = [(1, 2), (0, 2), (0, 1)][ax]; Q = [(p[u], p[v]) for p in P]; box = (min(q[0] for q in Q), min(q[1] for q in Q), max(q[0] for q in Q), max(q[1] for q in Q))
+            planes.setdefault((round(n.x*50), round(n.y*50), round(n.z*50)), []).append((d, i, n, Q, box))
+        def inside(p, Q):
+            r = False; j = len(Q)-1
+            for i in range(len(Q)):
+                if (Q[i][1] > p[1]) != (Q[j][1] > p[1]) and p[0] < (Q[j][0]-Q[i][0])*(p[1]-Q[i][1])/(Q[j][1]-Q[i][1])+Q[i][0]: r = not r
+                j = i
+            return r
+        level = {}; move = {}
+        for L in planes.values():
+            L.sort(key=lambda q: q[0])
+            for a in range(len(L)):
+                d, i, n, Q, B = L[a]; b = a+1
+                while b < len(L) and L[b][0]-d < gap*.6:
+                    e, j, m, R, D = L[b]; b += 1
+                    if part[i] == part[j] or min(B[2], D[2])-max(B[0], D[0]) < .01 or min(B[3], D[3])-max(B[1], D[1]) < .01: continue
+                    hit = False
+                    for A, Z in ((Q, R), (R, Q)):
+                        c = (sum(q[0] for q in A)/len(A), sum(q[1] for q in A)/len(A))
+                        if any(inside((c[0]+(q[0]-c[0])*k, c[1]+(q[1]-c[1])*k), Z) for q in A for k in (0, .45, .93)): hit = True; break
+                    if hit: x, y, w = (i, j, m) if part[i] < part[j] else (j, i, n); level[y] = max(level.get(y, 0), level.get(x, 0)+1); move[y] = w
+        done = set()
+        for f, n in move.items():
+            for k in s.F[f][0]:
+                key = (k, round(n.x), round(n.y), round(n.z))
+                if key not in done: done.add(key); s.V[k] = tuple(Vector(s.V[k])+n*gap*min(4, level[f]))
+        return len(move)
     # ---- finish
     def finish(s, out, bake=True, keep=False):
-        me = bpy.data.meshes.new(s.id); mats = sorted({f[1] for f in s.F}); mi = {m: i for i, m in enumerate(mats)}
+        if s.meta.get('cam', {}).get('d', 0) > 120:  # vehicles seen from afar use the light version
+            for k in ('car', 'suv'):
+                if k in s.meta['inst']: s.meta['inst'][k+'_'] = s.meta['inst'].pop(k)
+                for d in s.meta['drive']: d['k'] = k+'_' if d['k'] == k else d['k']
+        apart = s.unstack() if not s.id.startswith('p_') else 0; me = bpy.data.meshes.new(s.id); mats = sorted({f[1] for f in s.F}); mi = {m: i for i, m in enumerate(mats)}
         bm = bmesh.new(); vs = [bm.verts.new(v) for v in s.V]; uvl = bm.loops.layers.uv.new('uv'); cl = bm.loops.layers.float_color.new('tint'); fl = bm.faces.layers.int.new('exp')
         for idx, mat, col, uv in s.F:
             if len(set(idx)) < 3: continue
             try: f = bm.faces.new([vs[i] for i in idx])
-            except ValueError: continue
+            except ValueError: f = bm.faces.new([bm.verts.new(s.V[i]) for i in idx])  # the back of a two-sided sheet needs corners of its own
             f.material_index = mi[mat]; f.smooth = True; f[fl] = 1 if uv else 0
             for k, l in enumerate(f.loops):
                 c = col[k] if isinstance(col, list) else col; l[cl] = (*c, 1)
@@ -278,6 +318,6 @@ class Site:
         s.meta['chunks'] = chunks; s.meta['tris'] = tris; h = json.dumps(s.meta, separators=(',', ':'), ensure_ascii=False).encode(); raw = struct.pack('<I', len(h)) + h + b''.join(blob)
         co_ = zlib.compressobj(9, zlib.DEFLATED, -15); z = co_.compress(raw) + co_.flush(); path = os.path.join(out, s.id + '.js')
         open(path, 'w').write(f'SITE("{s.id}",{len(raw)},"{base64.b64encode(z).decode()}")\n')
-        print(f'BUILT {s.id}: {tris} triangles, {sum(c[1] for c in chunks)} vertices, {os.path.getsize(path)//1024} KB, {len(chunks)} materials', flush=True)
+        print(f'BUILT {s.id}: {tris} triangles, {sum(c[1] for c in chunks)} vertices, {os.path.getsize(path)//1024} KB, {len(chunks)} materials, {apart} overlapping faces separated', flush=True)
         if not keep: bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
     def prop_alpha(s, P): return s.sway(P) if hasattr(s, 'sway') else np.zeros(len(P))

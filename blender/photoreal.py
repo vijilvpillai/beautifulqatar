@@ -392,7 +392,7 @@ def scene(id, res=(1600, 900), samples=160, cpu=False, hour=None, blur=2.5):
         for x in list(c): c.remove(x)
     CACHE.clear(); PROP.clear(); inside = id in INDOOR; dusk = not inside and (hour == 'dusk' or hour is None and id in DUSK); r = random.Random(id); engine(res, samples, cpu); sc = bpy.context.scene
     s = kit.Site(id); lay = s.path; s.path = lambda pts, w, mat, col, z=.06, *a, **k: lay(pts, w, mat, col, .015 if mat == 'sand' else z, *a, **k)  # sand tracks lie in the ground, not on it
-    sites.ALL[id](s); m = s.meta; m['cam'].update(CAM.get(id, {})); eye, tgt = view(m, res[0]/res[1]); look = tgt-eye
+    sites.ALL[id](s); s.unstack(); m = s.meta; m['cam'].update(CAM.get(id, {})); eye, tgt = view(m, res[0]/res[1]); look = tgt-eye
     ca = bpy.data.cameras.new('Camera'); co = place(ca, name='Camera'); co.matrix_world = Matrix.Translation(eye) @ look.to_track_quat('-Z', 'Y').to_matrix().to_4x4(); ca.sensor_width = 36; ca.lens = 18/(math.tan(math.radians(20))*res[0]/res[1]); ca.clip_start = .05; ca.clip_end = 60000; sc.camera = co
     # sun, sky and the colour the distance fades to
     el, off = (.6, 60) if dusk else SUN.get(id, (30, 125)); yaw = math.atan2(look.x, look.y); az = yaw+math.radians(off)

@@ -16,11 +16,12 @@ Models are simplified illustrations. Sizes marked published come from the pages 
 | Education City Mosque | Two 90 m minarets, five columns | [Wikipedia](https://en.wikipedia.org/wiki/Education_City_Mosque) | Shell size |
 | East-West/West-East (Serra) | Plates 16.7 m and 14.7 m high, 4 m wide, about 1 km line | David Zwirner, Artforum | Exact spacing |
 | Katara | 5,000-seat amphitheatre; pigeon towers 15 to 18 m | Marhaba | Everything else |
-| Corniche (West Bay) | Doha Tower 238 m, Tornado 195 m, Palm Towers 245 m, Al Bidda 197 m, World Trade Center 241 m | [Wikipedia](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Doha), Skyscraper Center | Positions tightened to fit one view; unnamed towers are generic |
+| Corniche (West Bay) | Doha Tower 238 m, Tornado 195 m, Palm Towers 245 m, Al Bidda 197 m, World Trade Center 241 m | [Wikipedia](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Doha), [Skyscraper Center](https://skyscrapercenter.com/building/tornado-tower/1677); shapes and order after the site's own two Corniche photos and [a view on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dark_clouds_over_West_Bay_Skyline_in_Doha.jpg) | Positions tightened to fit one view; the other towers' heights are read off the photos; the Pearl Monument's place and size are approximate |
 | Villaggio | 150 m canal | Wikipedia | Street width, sky height |
 | Al Hazm | 40 m glass dome | Al Hazm, Visit Qatar | Facade height |
 | Mall of Qatar | Oasis 30 m high, 112 x 68 m skylight on four steel trees | schlaich bergermann partner (sbp.de) | Shopfronts |
-| Hamad International Airport | 36 m mosque minaret | HOK, Airport Technology | Roof size |
+| Hamad International Airport | Control tower 85 m, mosque minaret 36 m; *Falcon* by Tom Claassen reported as 12 m | [HOK](https://www.hok.com/projects/view/hamad-international-airport-passenger-terminal-complex/), [ArchDaily](https://www.archdaily.com/917458/hamad-international-airport-passenger-terminal-complex-hok), Airport Technology, [Qatar Museums](https://qm.org.qa/en/visit/public-art/tom-claassen-falcon/), [Georgetown](https://ehdoha.georgetown.domains/?p=251) | Roof height, concourse lengths; the Falcon's height is not confirmed by its owner |
+| Souq Waqif, *Pouce* | Polished bronze thumb by César, at the top of Al Souq Street among the cafés | [Qatar Museums](https://qm.org.qa/en/visit/public-art/cesar-baldaccini-pouce-thumb/) | Height: no figure found, about 6 m judged from chairs and walls in the photo |
 | Place Vendome | Four floors round an open plaza | Wikipedia, Visit Qatar | Facade size |
 | Singing dunes | About 45 m in visitor accounts (weak source) | Wanderlog | Dune shapes |
 

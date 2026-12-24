@@ -28,9 +28,9 @@ def make():
     T['corten'] = (.48 + .14*n(2, seed=30) + .16*n(1.4, 2, seed=31, ay=5) + .06*n(.2, 50, seed=32), .5 + .15*n(1.2, 8, seed=33))
     # curtain wall: 12 bays x 12 floors, 1 tile = 1 bay x 1 floor group in the viewer's scale
     r = np.random.default_rng(9).random((12, 12)); ix, iy = np.floor(X*12).astype(int), np.floor(Y*12).astype(int); u, v = (X*12) % 1, (Y*12) % 1
-    gl = ((u > .07) & (u < .93) & (v > .24) & (v < .97)); T['tower'] = (np.where(gl, .20 + .13*r[iy, ix] + .06*v, .50 - .06*(v < .06)), np.where(gl, (r[iy, ix] > .55)*(.35 + .65*r[iy, ix])*(.7+.3*v), 0))
+    gl = ((u > .07) & (u < .93) & (v > .24) & (v < .97)); T['tower'] = (np.where(gl, .20 + .13*r[iy, ix] + .06*v, .50 - .06*(v < .06)), np.where(gl, .7+.3*v, 0))
     r = np.random.default_rng(12).random((6, 6)); ix, iy = np.floor(X*6).astype(int), np.floor(Y*6).astype(int); u, v = (X*6) % 1, (Y*6) % 1
-    gl = (np.abs(u-.5) < .24) & (v > .22) & (v < .80); fr = (np.abs(u-.5) < .29) & (v > .17) & (v < .85); T['punched'] = (np.where(gl, .13 + .06*(np.abs(u-.5) > .02), np.where(fr, .60, .49 - .12*(v < .035) + .03*n(2, seed=34))), np.where(gl & (np.abs(u-.5) > .02), (r[iy, ix] > .45)*(.4 + .6*r[iy, ix]), 0))
+    gl = (np.abs(u-.5) < .24) & (v > .22) & (v < .80); fr = (np.abs(u-.5) < .29) & (v > .17) & (v < .85); T['punched'] = (np.where(gl, .13 + .06*(np.abs(u-.5) > .02), np.where(fr, .60, .49 - .12*(v < .035) + .03*n(2, seed=34))), np.where(gl & (np.abs(u-.5) > .02), .9, 0))
     # perforated triangles
     a, b = X*8, Y*8; row = np.floor(b); fy = b % 1; fx = (a + .5*(row % 2)) % 1; t = 1-np.abs(fx-.5)*2; up = fy < t; e = np.abs(fy-t); q = np.random.default_rng(13).random((9, 18))[row.astype(int), (np.floor(a+.5*(row % 2))*2 + up).astype(int) % 18]
     cxd = np.where(up, np.maximum(np.abs(fx-.5)*1.3, np.abs(fy-.33)), np.maximum(np.minimum(fx, 1-fx)*1.3, np.abs(fy-.67))); hole = (cxd < .06 + .13*q)

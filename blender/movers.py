@@ -134,3 +134,98 @@ def vehicle(s, L0, L1, W, wx, R, sill, belt, gh, roofz, ins, tall, nose):
     s.box(fx+.008, 0, gz-(.17 if tall else .13), .03, .13, .10 if tall else .05, 'prop', CH); s.box(fx-.02, 0, sill+.07, .08, W*1.30, .13, 'prop', BK); s.box(fx+.022, 0, sill+.22, .012, .50, .11, 'prop', '#f4f4f0'); s.box(rx-.006, 0, (.72 if tall else .62), .016, .50, .11, 'prop', '#f4f4f0'); s.box(rx+.02, 0, sill+.04, .06, W*1.45, .13, 'prop', '#30343a'); s.tube([(rx+.1, -W*.55, sill), (rx-.03, -W*.55, sill)], .032, 'prop', CH, 8, cap=True)
 def suv(s): vehicle(s, -2.42, 2.38, .97, (-1.42, 1.42), .395, .46, [(-2.42, 1.13), (-2.2, 1.17), (.9, 1.15), (1.15, 1.14), (2.0, 1.08), (2.38, .99)], (-2.34, 1.08, -2.12, .34), 1.83, .765, True, .07)
 def car(s): vehicle(s, -2.38, 2.30, .915, (-1.42, 1.40), .335, .27, [(-2.38, .90), (-2.2, .965), (-1.5, .965), (1.1, .925), (1.4, .90), (2.0, .82), (2.30, .72)], (-1.98, 1.22, -1.02, .22), 1.405, .70, False, .09)
+
+# ------------------------------------------------------------------ airliner: an A350-900 with the same measurements as the flight's aircraft (js/flight3d.js)
+FONTS = '/System/Library/Fonts/Supplemental/'
+def lettering(text, font, height):
+    """flat outline of a word: triangles in (along, up), centred. Empty if the font is not on this computer"""
+    import os
+    if not os.path.exists(FONTS+font): return [], []
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = text; cu.font = bpy.data.fonts.load(FONTS+font, check_existing=True); cu.size = 1; cu.resolution_u = 5 if HD else 2; o = bpy.data.objects.new('t', cu); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces[:]); h = max(v.co.y for v in bm.verts)-min(v.co.y for v in bm.verts)
+    for _ in range(3):  # short edges, so that the letters follow the curved skin
+        e = [e for e in bm.edges if e.calc_length()*height/h > (.5 if HD else .95)]
+        if e: bmesh.ops.subdivide_edges(bm, edges=e, cuts=1); bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    V = [(v.co.x, v.co.y) for v in bm.verts]; F = [[v.index for v in f.verts] for f in bm.faces]; bm.free(); bpy.data.objects.remove(o); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
+    x0, x1, y0, y1 = min(v[0] for v in V), max(v[0] for v in V), min(v[1] for v in V), max(v[1] for v in V); k = height/(y1-y0); return [((x-(x0+x1)/2)*k, (y-(y0+y1)/2)*k) for x, y in V], F
+def foil(c, t, n, cam=.02):
+    o = []
+    for i in range(-n, n+1): u = i/n; x = .5-.5*cos(abs(u)*pi); h = 5*t*(.2969*math.sqrt(x)-.126*x-.3516*x*x+.2843*x**3-.1036*x**4); o.append((x*c, (math.copysign(h, u) if i else 0)+cam*4*x*(1-x)*c))
+    return [(a, b if j < len(o) else b) for j, (a, b) in enumerate(o)]
+def airliner(s):
+    AX = 6.4; R0 = 2.98; body, belly, wingc, mar = '#e4e6e9', '#b4bac1', '#c3c9cf', '#6b1233'; X = lambda st: 33-st; NS = 40 if HD else 16
+    def sec(st):
+        if st < 10: k = 1-st/10; return R0*max(0, 1-k**2.25)**.62, -.95*k**1.8
+        if st > 43: k = (st-43)/23.8; return R0*(1-.9*k**1.75), 2.15*k**1.75
+        return R0, 0
+    def at_(st, a, side, up=0): r, c = sec(st); r += up; return (X(st), side*sin(a)*r, AX+c+cos(a)*r*1.02)   # a: angle down from the top
+    n = 64 if HD else 20; S = [10*(u/.35)**1.7 if u < .35 else 10+(u-.35)/.25*33 if u < .6 else 43+(u-.6)/.4*23.8 for u in (i/n for i in range(n+1))]; V = []; C = []
+    for st in S:
+        r, c = sec(st)
+        for j in range(NS): a = j/NS*TAU; V.append((X(st), -sin(a)*r, AX+c+cos(a)*r*1.02)); C.append(mix(body, belly, max(0, min(1, (-cos(a)-.25)*2.2))))
+    s.mesh(V, [(i*NS+j, (i+1)*NS+j, (i+1)*NS+(j+1) % NS, i*NS+(j+1) % NS) for i in range(len(S)-1) for j in range(NS)], 'prop', C); s.poly(V[-NS:], 'prop', '#5b5f66')
+    for sd in (1, -1):
+        def patch(P, col, up=.02): s.mesh([at_(a, b, sd, up) for a, b in P], [tuple(range(len(P)))[::(-1 if sd > 0 else 1)]], 'prop', col)
+        doors = (11.9, 23.3, 41.9, 55.3); st = 8.6; k = 0
+        while st < 57:
+            if all(abs(st-d) > 1.05 for d in doors) and (HD or k % 3 == 0): w = .13 if HD else .34; patch([(st-w, 1.35), (st+w, 1.35), (st+w, 1.46), (st-w, 1.46)], '#1b2228')
+            st += .64; k += 1
+        for d in doors:
+            for a, b, c, e in ((-.52, .03, 1.10, 1.76), (.49, .03, 1.10, 1.76)): patch([(d+a, c), (d+a+b, c), (d+a+b, e), (d+a, e)], '#7d8590')
+            patch([(d-.5, 1.08), (d+.5, 1.08), (d+.5, 1.10), (d-.5, 1.10)], '#7d8590'); patch([(d-.10, 1.30), (d+.10, 1.30), (d+.10, 1.40), (d-.10, 1.40)], '#1b2228')
+        for q in ([(2.05, .02), (3.05, .02), (3.55, .44), (2.55, .52)], [(2.62, .55), (3.62, .47), (4.15, .80), (3.15, .96)], [(3.25, .99), (4.22, .84), (4.95, .98), (4.45, 1.12)]): patch(q, '#1b2228', .03)
+        for text, font, h, cx, ca in (('QATAR', 'Georgia Bold.ttf', 2.55, 24, .80), ('\uFE94\uFEF3\uFEAE\uFEC4\uFED8\uFEDF\uFE8D', 'Arial Unicode.ttf', 2.0, 39.6, .80)):
+            L, F = lettering(text, font, h)
+            if L: kx = 1.32 if text == 'QATAR' else 1.1; s.mesh([at_(cx+u*kx*sd, ca-v/3.0, sd, .06) for u, v in L], F, 'prop', mar if text == 'QATAR' else '#8a8f97')
+    # belly fairing
+    s.loft([[(X(st), -cos(a)*3.45*min(1, k), AX-1.5-sin(a)*1.75*k) for a in (j/10*pi for j in range(11))] for st, k in ((17, .2), (20, 1), (26, 1.25), (36, 1.25), (40, 1), (44, .2))], 'prop', belly, close=False)
+    m = 12 if HD else 5; wing = [(0, 20, 14.5, -1.75, .13), (2.6, 21, 13.4, -1.7, .13), (6.5, 23.8, 10.8, -1.25, .115), (10.5, 26.6, 8.7, -.75, .105), (17, 31.1, 6.7, .25, .1), (24, 36, 4.75, 1.65, .095), (28.6, 39.2, 3.4, 2.85, .09), (30.6, 41, 2.5, 3.6, .085), (31.8, 42.6, 1.7, 4.35, .08), (32.4, 44.2, .75, 5.1, .08)]
+    def surf(rows, sd, cols):
+        R = [[(X(st+q[0]), sd*y, AX+z+q[1]) for q in foil(c, t, m)] for y, st, c, z, t in rows]; s.loft(R if sd < 0 else R[::-1], 'prop', None, close=False, colors=cols if sd < 0 else cols[::-1])
+    for sd in (1, -1):
+        surf(wing, sd, [wingc]*7+[mix(wingc, mar, .4), mar, mar]); surf([(.3, 56.6, 7, 2.35, .1), (1.4, 57.4, 6.3, 2.4, .1), (9.4, 63.3, 2.4, 3.05, .09), (9.9, 64.2, 1.3, 3.1, .09)], sd, [wingc]*4)
+        for y, st, z in ((7, 33, -2.0), (13.5, 34.6, -.85), (19, 36.6, .05)): s.tube([(X(st-2.2), sd*y, AX+z), (X(st), sd*y, AX+z-.22), (X(st+2.4), sd*y, AX+z-.05)], .34, 'prop', wingc, 7, .10)
+        E = Matrix.Translation((X(22.6), sd*10.5, AX-2.95)) @ Matrix.Rotation(-pi/2, 4, 'Y'); g = 36 if HD else 14  # engine, its z runs aft
+        s.lathe([(1.60, .30), (1.68, .06), (1.78, 0), (1.90, .08), (1.98, .30)][::-1], g, 'prop', '#a9adb1', M=E); s.lathe([(1.62, 5.12), (1.70, 5.1), (1.98, 3.7), (2.12, 2.3), (2.10, 1.1), (1.98, .30)], g, 'prop', '#dfe2e6', M=E); s.lathe([(1.50, 1.30), (1.60, .30)], g, 'prop', '#8d949d', M=E); s.lathe([(0, 1.25), (1.56, 1.30)], g, 'prop', '#2a2f36', M=E); s.lathe([(0, .55), (.28, .85), (.46, 1.24)], 10, 'prop', '#4a5058', M=E); s.lathe([(0, 8), (.50, 7), (.82, 6.6), (1.20, 5.2), (1.55, 5.0)], g, 'prop', '#77736e', M=E)
+        for i in range(9): a = i/9*TAU; s.mesh([tuple(E @ Vector((cos(a+o)*r, sin(a+o)*r, 1.20))) for r, o in ((.42, 0), (1.50, .10), (1.50, .24), (.42, .22))], [(0, 1, 2, 3), (3, 2, 1, 0)], 'prop', '#5b636d')
+        s.loft([[(X(22.6+a), sd*10.5-w, AX-2.95+h), (X(22.6+a), sd*10.5+w, AX-2.95+h)] for a, h, w in ((1.2, 2.05, .05), (3.0, 2.6, .36), (6.2, 2.35, .36), (8.5, 2.3, .05))], 'prop', wingc, close=False)
+        for w in (-.42, .42): s.mesh([(X(22.6+1.4), sd*10.5+w*.4, AX-2.95+2.0), (X(22.6+3), sd*10.5+w, AX-.40), (X(22.6+8), sd*10.5+w, AX-.55), (X(22.6+7), sd*10.5+w, AX-1.75), (X(22.6+4), sd*10.5+w, AX-1.0)], [(0, 1, 2, 3, 4), (4, 3, 2, 1, 0)], 'prop', wingc)
+        s.tube([(X(35.4), sd*5.0, AX-1.6), (X(35.4), sd*5.3, .75)], .22, 'prop', '#a9adb1', 7); s.box(X(35.4), sd*5.3, .56, 2.4, .26, .26, 'prop', '#a9adb1'); s.box(X(35.4), sd*5.95, 2.4, 2.3, .07, 2.0, 'prop', wingc)
+        for a in (-1, 1):
+            for b in (-1, 1): y = sd*5.3+a*.72; s.tube([(X(35.4)+b*.95, y-.24, .70), (X(35.4)+b*.95, y+.24, .70)], .70, 'prop', '#1c1c1e', 18 if HD else 11, cap=True); s.tube([(X(35.4)+b*.95, y+a*.20, .70), (X(35.4)+b*.95, y+a*.26, .70)][::a], .32, 'prop', '#a9adb1', 8, cap=True)
+        s.tube([(X(6.6), sd*.34-.16, .55), (X(6.6), sd*.34+.16, .55)], .55, 'prop', '#1c1c1e', 16 if HD else 11, cap=True); s.box(X(6.6), sd*.75, 2.6, 1.9, .05, 1.0, 'prop', body)
+    s.tube([(X(6.4), 0, AX-2.6), (X(6.6), 0, .55)], .15, 'prop', '#a9adb1', 7)
+    # fin: silver with the maroon oryx sweep, painted into a fine mesh
+    fin = [(2.2, 49.6, 11.2, .09), (4, 52.6, 9.3, .09), (7.5, 56.2, 6.9, .09), (11.4, 60.2, 4.1, .085), (11.9, 61.1, 2.9, .08)]; nu, nv = (40, 34) if HD else (13, 11)
+    def paint(u, v):  # u along the chord, v up the fin
+        w = u-.10+.10*sin(v*3.2); in_ = .16 < w < .86-.30*abs(v-.42) and .06 < v < .95 and w > .55*(v-.52); line = any(abs(w-(.30+k*.19+.34*(v-.2)**1.7)) < .035 for k in range(3)) and v > .16; return mar if in_ and not line else body
+    for sd in (1, -1):
+        P = []; Q = []
+        for j in range(nv+1):
+            v = j/nv; z = 2.2+9.7*v; st, c, t = (lerp([(f[0], f[i]) for f in fin], z) for i in (1, 2, 3))
+            for i in range(nu+1): u = i/nu; h = 5*t*c*(.2969*math.sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1036*u**4); P.append((X(st+u*c), sd*h, AX+z)); Q.append(paint(u, v))
+        s.mesh(P, [(j*(nu+1)+i, j*(nu+1)+i+1, (j+1)*(nu+1)+i+1, (j+1)*(nu+1)+i)[::(-1 if sd < 0 else 1)][::-1] for j in range(nv) for i in range(nu)], 'prop', Q)
+    ball(s, (X(33), 0, AX+R0*1.03), .14, '#b3131a', 5)
+
+def far(f, ratio):
+    """the same model with fewer triangles, for places seen from far away"""
+    def g(s):
+        t = kit.Site('t'); f(t); bm = bmesh.new(); cl = bm.verts.layers.float_color.new('tint'); vs = [bm.verts.new(v) for v in t.V]
+        for idx, _, c, _ in t.F:
+            try: bm.faces.new([vs[i] for i in idx])
+            except ValueError: continue
+            for k, i in enumerate(idx): vs[i][cl] = (*(c[k] if isinstance(c, list) else c), 1)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); me = bpy.data.meshes.new('t'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = ratio; bpy.context.view_layer.update(); e = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        s.mesh([tuple(v.co) for v in e.vertices], [tuple(p.vertices) for p in e.polygons], 'prop', [tuple(a.color)[:3] for a in e.attributes['tint'].data]); bpy.data.objects.remove(o); bpy.data.meshes.remove(me); bpy.data.meshes.remove(e)
+    return g
+
+def falcon(s, mat='gold', col='#e0a63a'):
+    """Tom Claassen's Falcon outside departures: hooded, wings folded like cloth, 12 m to the plume. Faces +x, stands on z = 0. An impression after photographs"""
+    P = [('e', (.15, 0, 4.9), (2.05, 2.42, 4.1)), ('e', (.80, 0, 4.2), (1.72, 2.02, 3.3)), ('e', (.0, 0, 7.7), (1.45, 1.75, 1.5)), ('e', (.10, 0, 9.72), (1.42, 1.22, 1.16)), ('e', (.85, 0, 9.50), (1.12, .92, .80)), ('e', (.72, .72, 9.82), (.62, .42, .46)), ('e', (.72, -.72, 9.82), (.62, .42, .46)), ('e', (-.75, 0, 9.35), (.95, 1.12, .85)), ('e', (-1.5, 0, 2.6), (1.0, 1.7, 2.3))]
+    P += [('t', [(.0, 0, 10.9, .42), (-.05, 0, 11.4, .24), (-.12, 0, 11.95, .07)]), ('t', [(1.45, 0, 9.68, .56), (2.05, 0, 9.56, .42), (2.42, 0, 9.22, .26), (2.46, 0, 8.78, .10)])]   # plume of the hood, hooked beak
+    P += [('t', [(cos(a)*1.42-.15, sin(a)*1.62, 8.60+.42*cos(a+pi)+.10*sin(a*3), .27) for a in (i/14*TAU for i in range(15))])]   # collar
+    P += [('t', [(.9, 1.45, 8.3, .20), (1.75, .75, 7.75, .22), (2.02, -.2, 6.9, .22), (2.10, -1.05, 5.9, .20)]), ('t', [(.9, -1.45, 8.3, .20), (1.65, -.85, 7.9, .20), (1.95, -.1, 7.45, .18)])]   # the cloth crosses on the chest
+    for k in (-1, 1):
+        P += [('e', (-.55, k*1.75, 5.0), (1.75, .85, 3.7)), ('e', (-1.05, k*1.55, 2.6), (1.25, .75, 2.1))]
+        for q in ([(.55, 1.05, 8.6, .24), (1.45, 1.75, 7.1, .27), (1.75, 1.95, 5.2, .27), (1.35, 1.85, 3.2, .25), (.45, 1.65, 1.75, .20)], [(.0, 1.55, 8.4, .22), (.55, 2.35, 6.8, .26), (.60, 2.50, 4.8, .26), (.10, 2.30, 2.7, .24), (-.70, 1.95, 1.35, .18)], [(-.7, 1.55, 8.2, .22), (-.65, 2.45, 6.4, .24), (-.75, 2.55, 4.3, .24), (-1.25, 2.20, 2.2, .22), (-1.9, 1.5, .95, .16)], [(1.1, .30, 8.35, .18), (1.95, .75, 6.9, .20), (2.35, .80, 5.0, .20), (2.15, .65, 3.0, .18)]): P.append(('t', [(x, k*y, z, r) for x, y, z, r in q]))
+        P += [('t', [(.35, k*.85, 1.7, .62), (.55, k*.95, .75, .50)])]+[('t', [(.55, k*.95, .55, .42), (.55+cos(a)*1.0, k*.95+sin(a)*.95, .42, .40), (.55+cos(a)*1.55, k*.95+sin(a)*1.45, .30, .30)]) for a in (-.62, 0, .62)]+[('t', [(.4, k*.95, .5, .36), (-.75, k*1.0, .30, .28)])]
+    V, F = melt(P, .085 if HD else .12, 5, 5200); s.mesh(V, F, mat, [mix(col, '#8a5a14', .35*max(0, min(1, (1.4-z)/1.4))) for x, y, z in V])
