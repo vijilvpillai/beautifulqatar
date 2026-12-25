@@ -10,7 +10,7 @@ Open `index.html` in a browser. There is no build step, server or internet conne
 
 Upload the whole folder and keep its structure. For GitHub Pages: **Settings → Pages → Deploy from a branch → `main` / root**.
 
-The link preview picture (`og:image` in `index.html`) needs a full web address. Update it if the site is not at `https://vijilvpillai.net/beautifulqatar/`.
+The link preview picture (`og:image` in `index.html`) needs a full web address. 
 
 ## Files
 
